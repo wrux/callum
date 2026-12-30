@@ -17,6 +17,10 @@ const imageBuilder = createImageUrlBuilder(sanityClient)
 const desktopWidths = [1280, 1600, 1920, 2400];
 const tabletWidths = [768, 1024, 1280, 1536];
 const mobileWidths = [480, 640, 828, 960];
+// Keep these in step with the aspect ratios in the styles below.
+const desktopAspect = 21 / 9;
+const tabletAspect = 3 / 2;
+const mobileAspect = 4 / 5;
 const heightForAspect = (width: number, aspectRatio: number) =>
   Math.round(width / aspectRatio);
 const srcSetForAspect = (widths: number[], aspectRatio: number) =>
@@ -39,49 +43,69 @@ const src =
   imageBuilder
     .image(image)
     .width(1600)
-    .height(heightForAspect(1600, 2))
+    .height(heightForAspect(1600, desktopAspect))
     .quality(78)
     .url();
-const mobileSrcSet = srcSetForAspect(mobileWidths, 9 / 19.5);
-const tabletSrcSet = srcSetForAspect(tabletWidths, 1);
-const desktopSrcSet = srcSetForAspect(desktopWidths, 2);
+const mobileSrcSet = srcSetForAspect(mobileWidths, mobileAspect);
+const tabletSrcSet = srcSetForAspect(tabletWidths, tabletAspect);
+const desktopSrcSet = srcSetForAspect(desktopWidths, desktopAspect);
 ---
 
 {
   src && (
-    <>
-      <figure
-        class="media-hero-asset"
-        style={`--hero-image-position: ${position};`}
-      >
-        <picture>
-          <source
-            media="(max-width: 767px)"
-            srcset={mobileSrcSet}
-            sizes="100vw"
-          />
-          <source
-            media="(max-width: 1023px)"
-            srcset={tabletSrcSet}
-            sizes="100vw"
-          />
-          <img
-            class="media-hero-image"
-            src={src}
-            srcset={desktopSrcSet}
-            sizes="100vw"
-            alt={alt}
-            width="1600"
-            height={heightForAspect(1600, 2)}
-            decoding="async"
-            fetchpriority="high"
-            loading="eager"
-          />
-        </picture>
-        {caption && (
-          <figcaption class="hero-image-caption">{caption}</figcaption>
-        )}
-      </figure>
-    </>
+    <figure
+      class="hero-media article-image-frame"
+      style={`--hero-image-position: ${position};`}
+    >
+      <picture>
+        <source
+          media="(max-width: 767px)"
+          srcset={mobileSrcSet}
+          sizes="100vw"
+        />
+        <source
+          media="(max-width: 1023px)"
+          srcset={tabletSrcSet}
+          sizes="100vw"
+        />
+        <img
+          class="hero-media-image"
+          src={src}
+          srcset={desktopSrcSet}
+          sizes="(max-width: 1456px) 100vw, 1360px"
+          alt={alt}
+          width="1600"
+          height={heightForAspect(1600, desktopAspect)}
+          decoding="async"
+          fetchpriority="high"
+          loading="eager"
+        />
+      </picture>
+      {caption && <figcaption class="u-visually-hidden">{caption}</figcaption>}
+    </figure>
   )
 }
+
+<style is:global>
+  .hero-media {
+    aspect-ratio: 4 / 5;
+
+    @media (width >= 48rem) {
+      aspect-ratio: 3 / 2;
+    }
+
+    @media (width >= 64rem) {
+      aspect-ratio: 21 / 9;
+    }
+  }
+
+  .hero-media picture,
+  .hero-media-image {
+    height: 100%;
+  }
+
+  .hero-media-image {
+    object-fit: cover;
+    object-position: var(--hero-image-position, 50% 50%);
+  }
+</style>

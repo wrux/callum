@@ -2,7 +2,26 @@
 
 Quick and simple website for [callum.co.uk](https://callum.co.uk), built with [AstroJS](https://astro.build) and [Sanity.io](https://anity.io).
 
-Feel free to fork this project or take code as you please.
+Feel free to fork this project or take code as you please, with two exceptions.
+
+## What isn't included
+
+The code is yours to reuse. These are not:
+
+- **The Bonnyman Display font**: the files in `public/fonts/` and the script that builds them in `scripts/font/`. The font is free to use but may not be modified or redistributed. See the [font licence](public/fonts/bonnyman-display-licence.txt), and get your own copy from [callum.co.uk/font](https://callum.co.uk/font).
+- **The logo and wordmark**: `public/logo-symbol.svg`, `public/wordmark-symbol.svg` and the favicons. These are my personal branding.
+
+If you fork the site, please remove them and use your own.
+
+## Rebuilding the font
+
+The font is generated from the hand-drawn wordmark. To rebuild it after changing `scripts/font/build_font.py`:
+
+```bash
+python3 -m venv .venv-font
+.venv-font/bin/pip install fonttools brotli shapely numpy
+.venv-font/bin/python scripts/font/build_font.py
+```
 
 ## 🧞 Commands
 

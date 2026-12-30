@@ -14,34 +14,17 @@ const sectionSpacing: Record<SectionSpacing, string> = {
   none: '',
 };
 
-const sectionWidth: Record<SectionWidth, string> = {
-  default: 'u-container u-container-screen-xl',
-  article: 'u-container u-container-6xl',
-};
-
 const { spacing, width, ...props } = Astro.props;
-const contentBlockSpacingReset = props['data-block']
-  ? 'section-block-spacing-reset'
-  : undefined;
+// Article blocks are spaced and sized by the article page itself.
+const isArticleBlock = width === 'article';
 ---
 
 <section
   class:list={[
-    sectionSpacing[spacing ?? 'sm'],
-    sectionWidth[width ?? 'default'],
-    contentBlockSpacingReset,
+    !isArticleBlock && sectionSpacing[spacing ?? 'sm'],
+    !isArticleBlock && 'u-container',
   ]}
   {...props}
 >
   <slot />
 </section>
-
-<style>
-  .section-block-spacing-reset:first-child {
-    margin-top: 0;
-  }
-
-  .section-block-spacing-reset:last-child {
-    margin-bottom: 0;
-  }
-</style>

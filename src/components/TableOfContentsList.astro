@@ -6,27 +6,19 @@ export type TableOfContentsItem = {
 };
 
 type Props = {
-  isNested?: boolean;
   items: TableOfContentsItem[];
 };
 
-const { isNested = false, items } = Astro.props;
+const { items } = Astro.props;
 ---
 
-<ul class:list={['toc-list u-m-0', isNested && 'u-mt-2']}>
+<ul class="toc-list">
   {
     items.map((item) => (
-      <li class="toc-item u-m-0">
-        <a
-          class="t-toc-link link link-on-hover u-text-balance u-text-soft"
-          href={item.href}
-        >
+      <li>
+        <a class="toc-link" href={item.href}>
           {item.text}
         </a>
-
-        {item.children.length > 0 && (
-          <Astro.self items={item.children} isNested />
-        )}
       </li>
     ))
   }
@@ -34,13 +26,34 @@ const { isNested = false, items } = Astro.props;
 
 <style is:global>
   .toc-list {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
-    padding-left: 1rem;
-    list-style: disc;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .toc-item::marker {
-    color: rgb(255 255 255 / 0.4);
+  .toc-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+    border: 1.5px solid var(--color-rule);
+    border-radius: 999px;
+    color: var(--color-body);
+    font-size: 1rem;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      border-color 200ms ease,
+      color 200ms ease,
+      transform 320ms var(--ease-spring);
+  }
+
+  .toc-link:is(:hover, :focus-visible) {
+    border-color: var(--color-pop);
+    color: var(--color-pop);
+    transform: rotate(-2deg);
   }
 </style>

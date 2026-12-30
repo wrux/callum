@@ -1,11 +1,9 @@
 ---
-import ArticleTeaser from '~/components/ArticleTeaser.astro';
-import Section from '~/components/Section.astro';
-import TeaserGrid from '~/components/TeaserGrid.astro';
+import StoryCard from '~/components/StoryCard.astro';
 import { getLatestPosts } from '~/sanity/queries';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
-const posts = await getLatestPosts(2);
+const posts = await getLatestPosts(3);
 ---
 
 <BaseLayout
@@ -15,40 +13,61 @@ const posts = await getLatestPosts(2);
       "Oops! It seems like you've taken a detour into the digital wilderness. Don't fret; let us guide you back to the heart of your wanderlust.",
   }}
 >
-  <Section spacing="md">
-    <div class="u-container">
-      <div class="not-found-content u-container-2xl">
-        <h1 class="t-h1 not-found-title">404: Page not found!</h1>
-        <p class="t-text-lg not-found-copy u-text-muted">
-          Oops! It seems you've taken a detour to the unknown. But don't worry,
-          getting lost is all part of the adventure.
-        </p>
-        <p>
-          <a class="t-action link" href="/"> Go to the home page </a>
-        </p>
-      </div>
+  <div class="u-container">
+    <div class="not-found">
+      <p class="not-found-code t-display" aria-hidden="true">404</p>
+      <h1 class="t-h2">Page not found</h1>
+      <p class="t-lead not-found-copy u-text-balance">
+        It seems you've taken a detour to the unknown. But don't worry, getting
+        lost is all part of the adventure.
+      </p>
+      <a class="btn" href="/">
+        <span>Go to the home page</span>
+        <span class="icon" aria-hidden="true">→</span>
+      </a>
     </div>
-  </Section>
 
-  {
-    posts.length > 0 && (
-      <TeaserGrid>
-        {posts.map((post) => (
-          <ArticleTeaser {...post} lazy />
-        ))}
-      </TeaserGrid>
-    )
-  }
+    {
+      posts.length > 0 && (
+        <div class="not-found-stories">
+          {posts.map((post) => (
+            <StoryCard {...post} />
+          ))}
+        </div>
+      )
+    }
+  </div>
 </BaseLayout>
 
 <style>
-  .not-found-title,
-  .not-found-copy {
-    margin-bottom: clamp(1.5rem, 0.875rem + 1.3vw, 2rem);
+  .not-found {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    padding-block: clamp(1.5rem, 0.5rem + 4vw, 4rem)
+      clamp(3.5rem, 1.5rem + 8vw, 7rem);
+    text-align: center;
   }
 
-  .not-found-content {
-    margin-inline: auto;
-    text-align: center;
+  .not-found-code {
+    color: var(--color-pop);
+    font-size: clamp(9rem, 4rem + 26vw, 24rem);
+    line-height: 0.85;
+    transform: rotate(-4deg);
+    animation: boil 900ms steps(1, end) infinite;
+  }
+
+  .not-found-copy {
+    max-width: 30em;
+  }
+
+  .not-found-stories {
+    display: grid;
+    gap: 3rem clamp(1.5rem, 1rem + 2.5vw, 3rem);
+    padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
+
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 </style>

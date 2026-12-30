@@ -1,0 +1,385 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+
+const groups = [
+  { label: 'Letters', glyphs: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+  { label: 'Numbers', glyphs: '0123456789' },
+  { label: 'Punctuation', glyphs: '.,:;!?\'"-–—/()&+' },
+  { label: 'Symbols', glyphs: '@#$%*=_€£<>[]\\|°•·…×©' },
+  { label: 'Arrows', glyphs: '→←↑↓↗' },
+  { label: 'Accents', glyphs: 'ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝŠŽČŁĐŐŞĘ' },
+];
+---
+
+<BaseLayout
+  meta={{
+    title: 'Bonnyman Display, a free hand-cut font | callum.co.uk',
+    description:
+      'Bonnyman Display is a free variable font made from the hand-drawn callum.co.uk wordmark. Try it out and download it.',
+  }}
+>
+  <div class="u-container font-page">
+    <header class="font-hero">
+      <h1 class="font-hero-title t-display">Bonnyman Display</h1>
+      <p class="t-lead font-hero-summary u-text-balance">
+        The chunky, hand-cut letters from this site's logo, turned into a font
+        you can use. It's free for personal and commercial work.
+      </p>
+      <div class="font-hero-actions">
+        <a class="btn" href="/fonts/bonnyman-display.ttf" download>
+          <span>Download for desktop</span>
+          <span class="icon" aria-hidden="true">↓</span>
+        </a>
+        <a class="btn btn-quiet" href="/fonts/bonnyman-display.woff2" download>
+          <span>Download for web</span>
+          <span class="icon" aria-hidden="true">↓</span>
+        </a>
+      </div>
+      <p class="t-small">
+        Desktop is a TTF file for installing on a computer. Web is a WOFF2 file
+        for websites. By downloading it you agree to the{' '}
+        <a class="link" href="#licence">licence</a>.
+      </p>
+    </header>
+
+    <section class="font-tester" aria-labelledby="font-tester-title">
+      <h2 class="u-visually-hidden" id="font-tester-title">Try it</h2>
+      <label class="u-visually-hidden" for="font-tester-text">
+        Type something to preview it in Bonnyman Display
+      </label>
+      <textarea
+        class="font-tester-text t-display"
+        id="font-tester-text"
+        rows="2"
+        spellcheck="false"
+        data-font-text>Type something here</textarea
+      >
+
+      <div class="font-tester-controls">
+        <label class="font-tester-control">
+          <span>Size</span>
+          <input type="range" min="32" max="260" value="120" data-font-size />
+        </label>
+        <label class="font-tester-control">
+          <span>Weight</span>
+          <input
+            type="range"
+            min="500"
+            max="900"
+            value="900"
+            data-font-weight
+          />
+        </label>
+        <label class="font-tester-control">
+          <span>Wobble</span>
+          <input type="range" min="0" max="100" value="0" data-font-wobble />
+        </label>
+        <button
+          class="btn btn-quiet"
+          type="button"
+          aria-pressed="false"
+          data-font-boil
+        >
+          Make it boil
+        </button>
+      </div>
+    </section>
+
+    <section class="font-glyphs" aria-labelledby="font-glyphs-title">
+      <h2 class="t-h2" id="font-glyphs-title">What's in it</h2>
+      {
+        groups.map((group) => (
+          <div class="font-glyphs-group">
+            <h3 class="t-small font-glyphs-label">{group.label}</h3>
+            <ul class="font-glyphs-list t-display">
+              {[...group.glyphs].map((glyph) => (
+                <li>{glyph}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="font-notes" aria-labelledby="font-notes-title">
+      <h2 class="t-h2" id="font-notes-title">Good to know</h2>
+      <ul class="font-notes-list t-text-md u-text-body">
+        <li>
+          It's capitals only. Lowercase letters come out as capitals, so type
+          however you like.
+        </li>
+        <li>
+          Thirteen of the letters are lifted straight from the hand-drawn logo.
+          The rest were drawn to match.
+        </li>
+        <li>
+          Repeated letters swap between different drawings, so doubled letters
+          don't look stamped.
+        </li>
+        <li>
+          It's a variable font with two sliders: weight, from 500 to 900, and
+          wobble, which nudges and tilts every letter. Flick the wobble back and
+          forth and the letters boil like hand-drawn animation.
+        </li>
+      </ul>
+      <pre
+        class="font-notes-code"
+        tabindex="0"><code>{`@font-face {
+  font-family: 'Bonnyman Display';
+  font-weight: 500 900;
+  src: url('bonnyman-display.woff2') format('woff2');
+}
+
+h1 {
+  font-family: 'Bonnyman Display', sans-serif;
+  font-weight: 900;
+  font-variation-settings: 'WOBL' 0; /* wobble: 0 to 100 */
+}`}</code></pre>
+    </section>
+
+    <section
+      class="font-notes"
+      id="licence"
+      aria-labelledby="font-licence-title"
+    >
+      <h2 class="t-h2" id="font-licence-title">Licence</h2>
+      <p class="t-text-md u-text-body">
+        Bonnyman Display is free, but it isn't open source. In short:
+      </p>
+      <ul class="font-notes-list t-text-md u-text-body">
+        <li>
+          Use it in anything you make, personal or commercial: print, logos,
+          images, video, products.
+        </li>
+        <li>
+          Embed it in your own websites, apps and documents so they display
+          properly.
+        </li>
+        <li>Don't change the font files or make new fonts from them.</li>
+        <li>
+          Don't pass the files on, resell them or host them for others to
+          download. Send people here to get their own copy.
+        </li>
+      </ul>
+      <p class="t-small">
+        Copyright &copy; 2026 Callum Bonnyman.{' '}
+        <a class="link" href="/fonts/bonnyman-display-licence.txt">
+          Read the full licence
+        </a>
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const text = document.querySelector('[data-font-text]');
+    const size = document.querySelector('[data-font-size]');
+    const weight = document.querySelector('[data-font-weight]');
+    const wobble = document.querySelector('[data-font-wobble]');
+    const boil = document.querySelector('[data-font-boil]');
+
+    if (!text || !size || !weight || !wobble || !boil) {
+      return;
+    }
+
+    const fit = () => {
+      text.style.height = 'auto';
+      text.style.height = `${text.scrollHeight}px`;
+    };
+
+    const update = () => {
+      text.style.fontSize = `min(${size.value}px, 24vw)`;
+      text.style.fontWeight = weight.value;
+      text.style.fontVariationSettings = `'WOBL' ${wobble.value}`;
+      fit();
+    };
+
+    [size, weight, wobble].forEach((input) =>
+      input.addEventListener('input', update),
+    );
+    text.addEventListener('input', fit);
+    window.addEventListener('resize', fit);
+
+    boil.addEventListener('click', () => {
+      const isOn = boil.getAttribute('aria-pressed') !== 'true';
+      boil.setAttribute('aria-pressed', String(isOn));
+      text.classList.toggle('font-tester-boiling', isOn);
+      wobble.disabled = isOn;
+    });
+
+    update();
+    document.fonts?.ready.then(fit);
+  })();
+</script>
+
+<style>
+  .font-page {
+    display: grid;
+    gap: clamp(3.5rem, 2rem + 6vw, 7rem);
+    padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
+  }
+
+  .font-hero {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    padding-top: clamp(0.5rem, 2vw, 2rem);
+    text-align: center;
+  }
+
+  .font-hero-title {
+    font-size: clamp(3rem, 1rem + 10vw, 10rem);
+    line-height: 0.9;
+    transform: rotate(-2deg);
+  }
+
+  .font-hero-summary {
+    max-width: 30em;
+  }
+
+  .font-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .btn-quiet {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--color-paper);
+    color: var(--color-paper);
+  }
+
+  .btn-quiet[aria-pressed='true'] {
+    background: var(--color-pop);
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+
+  .font-tester {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
+    border-radius: var(--radius);
+    background: var(--color-raise);
+  }
+
+  .font-tester-text {
+    display: block;
+    width: 100%;
+    min-height: 1.2em;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--color-pop);
+    font-size: min(120px, 24vw);
+    line-height: 1;
+    resize: none;
+    text-wrap: wrap;
+  }
+
+  .font-tester-text:focus-visible {
+    outline-offset: 0.75rem;
+  }
+
+  .font-tester-text:global(.font-tester-boiling) {
+    animation: boil 420ms steps(1, end) infinite;
+  }
+
+  .font-tester-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1.25rem 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .font-tester-control {
+    display: grid;
+    flex: 1 1 10rem;
+    gap: 0.25rem;
+    color: var(--color-soft);
+    font-size: 0.9375rem;
+  }
+
+  .font-tester-control input {
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--color-pop);
+  }
+
+  .font-glyphs {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .font-glyphs-group {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .font-glyphs-label {
+    font-weight: 400;
+  }
+
+  .font-glyphs-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    font-size: 2.5rem;
+    list-style: none;
+  }
+
+  .font-glyphs-list li {
+    display: grid;
+    aspect-ratio: 1;
+    border-radius: 0.75rem;
+    place-items: center;
+    background: var(--color-raise);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 320ms var(--ease-spring);
+  }
+
+  .font-glyphs-list li:hover {
+    background: var(--color-pop);
+    color: var(--color-ink);
+    transform: rotate(-6deg) scale(1.12);
+  }
+
+  .font-notes {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 44rem;
+    scroll-margin-top: 2rem;
+  }
+
+  .font-notes-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding-left: 1.5rem;
+  }
+
+  .font-notes-list li::marker {
+    color: var(--color-pop);
+  }
+
+  .font-notes-code {
+    margin: 0;
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--color-raise);
+    color: var(--color-body);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+</style>

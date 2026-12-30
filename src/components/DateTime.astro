@@ -1,5 +1,4 @@
 ---
-
 export type Props = {
   date: string;
 };
@@ -15,6 +14,6 @@ const dateString = dateObject.toLocaleDateString('en-GB', {
 });
 ---
 
-<time class="t-meta-emphasis" datetime={dateIso}>
+<time datetime={dateIso}>
   {dateString}
 </time>

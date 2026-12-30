@@ -1,5 +1,5 @@
-// Place any global data in this file.
-// You can import this data from anywhere in your site by using the `import` keyword.
+// Site-wide content values.
 
-export const SITE_TITLE = 'Astro Blog';
-export const SITE_DESCRIPTION = 'Welcome to my website!';
+export const SITE_TAGLINE = 'Journeys beyond the obvious';
+export const SITE_SUMMARY =
+  'Photographs and field notes from less travelled places, shaped by curiosity, wandering, and a preference for the unusual route.';

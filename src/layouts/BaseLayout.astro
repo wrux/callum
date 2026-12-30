@@ -1,7 +1,7 @@
 ---
 import { SEO } from 'astro-seo';
-import { Icon } from 'astro-icon/components';
 import Logo from '~/components/Logo.astro';
+import { SITE_TAGLINE } from '~/consts';
 
 import '../styles/global.css';
 
@@ -24,19 +24,30 @@ const description =
 const image = meta?.image || 'https://callum.co.uk/callum-social-image.webp';
 
 const thisYear = new Date().getFullYear();
-const isHomepage = Astro.url.pathname === '/';
 const isArticlePage = Astro.url.pathname.startsWith('/article/');
-const usesHeroHeader = isHomepage || isArticlePage;
+const footerLinks = [
+  { label: 'Stories', href: '/#stories' },
+  { label: 'Instagram', href: 'https://instagram.com/wrux', external: true },
+  { label: 'GitHub', href: 'https://github.com/wrux', external: true },
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/wrux',
+    external: true,
+  },
+  { label: 'wrux.com', href: 'https://wrux.com', external: true, follow: true },
+  { label: 'Get the font', href: '/font' },
+];
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#0b0d0e" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link
       rel="preload"
-      href="/fonts/inter-latin-wght-normal.woff2"
+      href="/fonts/bonnyman-display.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -75,186 +86,70 @@ const usesHeroHeader = isHomepage || isArticlePage;
     <link rel="manifest" href="/site.webmanifest" />
   </head>
 
-  <body
-    id="top"
-    class="site-body"
-    data-is-homepage={isHomepage}
-    data-is-article-page={isArticlePage}
-    data-uses-hero-header={usesHeroHeader}
-  >
-    <header
-      class="site-header"
-      data-is-homepage={isHomepage}
-      data-is-article-page={isArticlePage}
-      data-uses-hero-header={usesHeroHeader}
-      data-is-stuck="false"
-    >
-      <div class="u-container u-container-6xl">
-        <div class="site-header-shell">
-          <div class="site-header-side site-header-side-start">
-            {
-              !isHomepage && (
-                <a
-                  href="/"
-                  class="t-site-action btn btn-glass btn-header site-header-action site-header-action-back"
-                  aria-label="Back to homepage"
-                >
-                  <Icon name="mdi:keyboard-backspace" />
-                  <span>Back</span>
-                </a>
-              )
-            }
-          </div>
+  <body id="top" class="site-body">
+    {/* Reading progress (article pages only). */}
+    {isArticlePage && <div class="site-progress" aria-hidden="true" />}
 
-          <a
-            class:list={[
-              'site-header-logo-link',
-              isHomepage && 'site-header-logo-link-home',
-            ]}
-            href="/"
-            aria-label="Go to the homepage"
-            aria-hidden={isHomepage ? 'true' : undefined}
-            tabindex={isHomepage ? '-1' : undefined}
-            data-homepage-header-logo={isHomepage ? 'true' : undefined}
-          >
-            <span class="site-header-logo-surface" aria-hidden="true"></span>
-            <Logo class="t-logo-md site-header-logo" />
-          </a>
-
-          <nav
-            class="site-header-side site-header-side-end"
-            aria-label="External navigation"
-          >
-            <a
-              href="https://wrux.com"
-              target="_blank"
-              class="t-site-action btn btn-glass btn-header site-header-action site-header-action-external"
-              aria-label="Visit wrux.com"
-              rel="noreferrer"
-            >
-              <span>wrux.com</span>
-              <Icon name="mdi:open-in-new" />
-            </a>
-          </nav>
-        </div>
-      </div>
+    <header class="site-header u-container">
+      <a class="site-home" href="/" aria-label="callum.co.uk home">
+        <Logo />
+      </a>
+      <p class="site-tagline t-display">{SITE_TAGLINE}</p>
     </header>
 
-    <slot name="header" />
-
-    <main class="site-main u-flex-1">
+    <main class="site-main">
       <slot />
     </main>
 
     <footer class="site-footer">
-      <div class="u-container u-container-6xl">
-        <div class="footer-brand">
-          <Logo class="t-logo-xl footer-logo" />
-
-          <nav aria-label="External links">
-            <div class="footer-social-shell">
-              <ul class="footer-social-list">
+      <div class="u-container">
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            {
+              footerLinks.map((link) => (
                 <li>
                   <a
-                    href="https://instagram.com/wrux"
-                    target="_blank"
-                    class="btn btn-primary btn-icon footer-social-link"
-                    aria-label="View my Instagram profile"
-                    rel="noreferrer nofollow"
+                    class="footer-link t-display boil-on-hover"
+                    href={link.href}
+                    target={link.external ? '_blank' : undefined}
+                    rel={
+                      link.external
+                        ? link.follow
+                          ? 'noreferrer'
+                          : 'noreferrer nofollow'
+                        : undefined
+                    }
                   >
-                    <Icon name="mdi:instagram" />
+                    {link.label}
+                    {link.external && (
+                      <span class="icon footer-link-icon" aria-hidden="true">
+                        ↗
+                      </span>
+                    )}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href="https://github.com/wrux"
-                    target="_blank"
-                    class="btn btn-primary btn-icon footer-social-link"
-                    aria-label="View my GitHub profile"
-                    rel="noreferrer nofollow"
-                  >
-                    <Icon name="mdi:github" />
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.linkedin.com/in/wrux"
-                    target="_blank"
-                    class="btn btn-primary btn-icon footer-social-link"
-                    aria-label="View my LinkedIn profile"
-                    rel="noreferrer nofollow"
-                  >
-                    <Icon name="mdi:linkedin" />
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </nav>
-        </div>
-
-        <div class="footer-bottom">
-          <p class="t-footer footer-copyright">
-            Copyright &copy;{' '}
-            <a
-              href="https://wrux.com"
-              target="_blank"
-              class="t-footer-link link"
-              aria-label="View my professional profile at wrux.com"
-              rel="noreferrer"
-            >
-              Callum Bonnyman
-            </a>{' '}
-            {thisYear}.
-          </p>
+              ))
+            }
+          </ul>
+        </nav>
+        <p class="footer-small t-small">
+          &copy; Callum Bonnyman {thisYear}.{' '}
           <a
+            class="link"
             href="https://github.com/wrux/callum"
             target="_blank"
-            class="t-footer-link footer-repo-link link"
-            rel="noreferrer nofollow"
+            rel="noreferrer nofollow">Source code</a
           >
-            <span>Get the source code</span>
-            <Icon name="mdi:open-in-new" class="footer-repo-link-icon" />
-          </a>
-        </div>
+        </p>
       </div>
+      {/* The face peeks over the bottom edge; it takes you back to the top. */}
+      <a class="footer-face" href="#top" aria-label="Back to top">
+        <Logo />
+      </a>
     </footer>
-
-    <a
-      href="#top"
-      class="btn btn-glass btn-icon-lg back-to-top-button"
-      aria-label="Back to top"
-    >
-      <Icon name="mdi:arrow-up" />
-    </a>
 
     <script is:inline>
       (() => {
-        function syncHeaderScrollState() {
-          const header = document.querySelector('.site-header');
-          const homepageLogo = document.querySelector(
-            '[data-homepage-header-logo]',
-          );
-          const isStuck = window.scrollY > 0;
-          const showHomepageLogo = isStuck;
-
-          if (header) {
-            header.dataset.isStuck = String(isStuck);
-            header.dataset.showHomepageLogo = String(showHomepageLogo);
-          }
-
-          if (homepageLogo instanceof HTMLAnchorElement) {
-            homepageLogo.tabIndex = showHomepageLogo ? 0 : -1;
-            homepageLogo.setAttribute('aria-hidden', String(!showHomepageLogo));
-          }
-        }
-
-        function markHeroImageLoaded(image) {
-          image.dataset.callumImageLoaded = 'true';
-          image
-            .closest('.media-hero-asset')
-            ?.setAttribute('data-image-loaded', 'true');
-        }
-
         function revealLqipImage(image, shouldAnimate) {
           if (image.dataset.callumImageLoaded === 'true') {
             image.style.opacity = '1';
@@ -292,34 +187,6 @@ const usesHeroHeader = isHomepage || isArticlePage;
 
         function syncImageLoadStates() {
           document
-            .querySelectorAll('.media-hero-asset img')
-            .forEach((image) => {
-              if (!(image instanceof HTMLImageElement)) {
-                return;
-              }
-
-              if (image.complete && image.naturalWidth > 0) {
-                markHeroImageLoaded(image);
-                return;
-              }
-
-              if (image.dataset.callumLoadListenerAttached === 'true') {
-                return;
-              }
-
-              image.dataset.callumLoadListenerAttached = 'true';
-              image.addEventListener(
-                'load',
-                () => {
-                  requestAnimationFrame(() => {
-                    markHeroImageLoaded(image);
-                  });
-                },
-                { once: true },
-              );
-            });
-
-          document
             .querySelectorAll('img[data-x-lqip="true"]')
             .forEach((image) => {
               if (!(image instanceof HTMLImageElement)) {
@@ -346,11 +213,7 @@ const usesHeroHeader = isHomepage || isArticlePage;
             });
         }
 
-        syncHeaderScrollState();
         syncImageLoadStates();
-        window.addEventListener('scroll', syncHeaderScrollState, {
-          passive: true,
-        });
         window.addEventListener('pageshow', syncImageLoadStates);
       })();
     </script>
@@ -366,248 +229,127 @@ const usesHeroHeader = isHomepage || isArticlePage;
     }
   }
 
-  .site-header-action-back {
-    view-transition-name: site-header-back;
-  }
-
-  .site-header-logo-link {
-    view-transition-name: site-header-logo;
-  }
-
-  .site-header {
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: 50;
-    background: rgb(3 7 18 / 0.78);
-    transition: background 220ms ease;
-  }
-
   .site-body {
-    background: var(--color-gray-950);
-    color: var(--color-gray-50);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  .site-header[data-uses-hero-header='true'] {
-    background: transparent;
-  }
-
-  .site-header[data-is-stuck='true'] {
-    background: rgb(3 7 18 / 0.78);
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
   }
 
   .site-main {
-    padding-block-start: 4.75rem;
+    flex: 1 1 auto;
   }
 
-  body[data-uses-hero-header='true'] .site-main {
-    padding-block-start: 0;
-  }
-
-  .site-header-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(0.4rem, 2vw, 1rem);
-    min-height: 4.75rem;
-  }
-
-  .site-header-side {
+  /* Header: the face (which links home) and the tagline. Nothing else. */
+  .site-header {
     display: flex;
-    min-width: 0;
     align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-block: clamp(1rem, 0.5rem + 1.5vw, 1.75rem);
   }
 
-  .site-header-side-start {
-    justify-content: flex-start;
+  .site-home {
+    display: block;
+    flex: none;
+    font-size: clamp(3.5rem, 3rem + 1.5vw, 4.5rem);
+    transform-origin: 50% 85%;
+    transition: transform 420ms var(--ease-spring);
   }
 
-  .site-header-side-end {
-    justify-content: flex-end;
+  .site-home:is(:hover, :focus-visible) {
+    transform: rotate(-10deg) scale(1.08);
   }
 
-  .site-header-logo-link {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    width: 3.5rem;
-    aspect-ratio: 1;
-    place-items: center;
-    transition:
-      opacity 320ms ease,
-      transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  .site-tagline {
+    font-size: clamp(1.125rem, 0.9rem + 1vw, 1.75rem);
+    text-align: right;
   }
 
-  .site-header-logo-link {
-    color: var(--color-gray-50);
-    text-decoration: none;
+  /* Reading progress along the top edge (article pages only). */
+  .site-progress {
+    display: none;
   }
 
-  .site-header-logo-link:focus {
-    outline: none;
-  }
-
-  .site-header-logo-link-home {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-0.25rem) scale(0.96);
-  }
-
-  .site-header[data-is-homepage='true'][data-show-homepage-logo='true']
-    .site-header-logo-link-home {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-  }
-
-  .site-header-logo-surface {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: 999px;
-    background: hsl(225 80% 50%);
-    opacity: 0;
-    transform: scale(0.72);
-    transition:
-      opacity 260ms ease,
-      transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .site-header-logo {
-    color: currentColor;
-    position: relative;
-    z-index: 1;
-    transition:
-      color 220ms ease,
-      filter 200ms ease,
-      transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .site-header-logo-link:hover,
-  .site-header-logo-link:focus-visible {
-    color: var(--color-gray-50);
-  }
-
-  .site-header-logo-link:hover .site-header-logo-surface,
-  .site-header-logo-link:focus-visible .site-header-logo-surface {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .site-header-logo-link:hover .site-header-logo,
-  .site-header-logo-link:focus-visible .site-header-logo {
-    filter: brightness(0) invert(1);
-    transform: scale(0.9);
-  }
-
-  .back-to-top-button {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    z-index: 60;
-    opacity: 1;
-    transform: translateY(0);
-    transition:
-      opacity 220ms ease,
-      transform 220ms ease;
-  }
-
-  .back-to-top-button:is(:hover, :focus-visible) {
-    transform: translateY(-0.12rem);
-  }
-
-  @keyframes back-to-top-reveal {
-    from {
-      opacity: 0;
-      pointer-events: none;
-      visibility: hidden;
-    }
-
+  @keyframes site-progress {
     to {
-      opacity: 1;
-      pointer-events: auto;
-      visibility: visible;
+      transform: scaleX(1);
     }
   }
 
   @supports (animation-timeline: scroll()) {
-    .back-to-top-button {
-      opacity: 0;
-      pointer-events: none;
-      visibility: hidden;
-      animation: back-to-top-reveal linear both;
+    .site-progress {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      display: block;
+      height: 5px;
+      background: var(--color-pop);
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      animation: site-progress linear both;
       animation-timeline: scroll(root block);
-      animation-range: 24rem 32rem;
     }
   }
 
-  @media (width < 36rem) {
-    .site-main {
-      padding-block-start: 4.25rem;
-    }
-
-    .site-header-shell {
-      min-height: 4.25rem;
-    }
-
-    .site-header-logo-link {
-      width: 3.1rem;
-    }
-  }
-
-  .footer-brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.4rem;
-  }
-
-  .footer-logo {
-    opacity: 0.9;
-  }
-
+  /* Footer */
   .site-footer {
-    margin-top: 2rem;
-    padding-block: clamp(2.5rem, 1.25rem + 2.6vw, 3.5rem);
-    border-top: 1px solid oklch(27.8% 0.033 256.848);
-    background: oklch(13% 0.028 261.692);
+    display: grid;
+    justify-items: center;
+    gap: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+    overflow: hidden;
+    padding-top: clamp(3.5rem, 2rem + 6vw, 7rem);
+    border-top: 1px solid var(--color-rule);
+    text-align: center;
   }
 
-  .footer-copyright {
-    margin: 0;
-    color: var(--color-gray-200);
-    text-align: left;
-  }
-
-  .footer-copyright .link {
-    color: var(--color-gray-200);
-  }
-
-  .footer-bottom {
+  .footer-links {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-block-start: 3rem;
-    border-top: 1px solid var(--color-gray-800);
-    padding-block-start: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem clamp(1.25rem, 3vw, 2.75rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .footer-repo-link {
+  .footer-link {
     display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    flex: none;
-    color: var(--color-gray-100);
-    text-align: right;
-    white-space: nowrap;
+    align-items: baseline;
+    gap: 0.2em;
+    min-height: 2.75rem;
+    font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.75rem);
+    line-height: 1.1;
+    text-decoration: none;
+    transition:
+      color 200ms ease,
+      transform 320ms var(--ease-spring);
   }
 
-  .footer-repo-link .footer-repo-link-icon {
-    flex: 0 0 auto;
-    width: 0.85rem;
-    height: 0.85rem;
+  .footer-link-icon {
+    font-size: 0.8em;
+  }
+
+  .footer-link:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+    transform: rotate(-3deg) scale(1.04);
+  }
+
+  .footer-links li:nth-child(even) .footer-link:is(:hover, :focus-visible) {
+    transform: rotate(3deg) scale(1.04);
+  }
+
+  .footer-small {
+    margin-top: 1.5rem;
+  }
+
+  .footer-face {
+    display: block;
+    margin-bottom: calc(clamp(9rem, 6rem + 14vw, 17rem) * -0.44);
+    font-size: clamp(9rem, 6rem + 14vw, 17rem);
+    transition: transform 520ms var(--ease-spring);
+  }
+
+  .footer-face:is(:hover, :focus-visible) {
+    transform: translateY(-16%) rotate(-5deg);
   }
 </style>

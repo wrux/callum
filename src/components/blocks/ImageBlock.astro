@@ -2,12 +2,13 @@
 import SanityPicture from 'astro-sanity-picture';
 import Section from '../Section.astro';
 import { imageBuilder } from '~/sanity/image';
+import ImageCaptionButton from './ImageCaptionButton.astro';
 
 const { caption, image } = Astro.props.node;
 ---
 
 <Section data-block="image" width="article">
-  <figure>
+  <figure class="photo-single">
     <div class="article-image-frame">
       <SanityPicture
         src={image}
@@ -16,8 +17,8 @@ const { caption, image } = Astro.props.node;
           width: '100%',
           height: 'auto',
         }}
-        sizes="(max-width: 767px) calc(100vw - 2rem), 1152px"
-        widths={[640, 960, 1152, 1280]}
+        sizes="(max-width: 1023px) calc(100vw - 2rem), 992px"
+        widths={[640, 960, 1280, 1600, 1984]}
         sources={[{ options: { quality: 76 } }]}
         img={{
           alt: image.asset.alt || caption || '',
@@ -26,20 +27,16 @@ const { caption, image } = Astro.props.node;
         }}
       />
     </div>
-    {
-      caption && (
-        <figcaption class="t-figure-caption article-image-caption u-prose">
-          {caption}
-        </figcaption>
-      )
-    }
+    <ImageCaptionButton caption={caption} />
   </figure>
 </Section>
 
 <style is:global>
-  .article-image-caption {
-    margin-top: clamp(0.75rem, 0.4375rem + 0.65vw, 1rem);
-    color: var(--color-gray-400);
-    text-align: left;
+  .photo-single {
+    margin: 0;
+  }
+
+  .photo-single .photo-caption {
+    text-align: center;
   }
 </style>

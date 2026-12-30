@@ -68,36 +68,64 @@ const headingAttrs = headingId
 
 <style is:global>
   .content-block-heading {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 2rem;
   }
 
-  .content-block-heading-1 {
-    margin-block: 3rem 1.5rem;
-  }
-
+  .content-block-heading-1,
   .content-block-heading-2 {
-    margin-block: 2.5rem 1.25rem;
+    margin-block: 3rem 1.25rem;
   }
 
   .content-block-heading-3 {
-    margin-block: 2rem 1rem;
+    margin-block: 2.25rem 1rem;
   }
 
   .content-block-heading-4 {
-    margin-block: 1.5rem 0.75rem;
+    margin-block: 1.75rem 0.75rem;
   }
 
   .content-block-copy {
-    margin-block: 1.25rem;
+    margin-block: 1.375rem;
+    color: var(--color-body);
   }
 
+  .content-block-copy a {
+    color: var(--color-paper);
+    text-decoration-color: var(--color-pop);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .content-block-copy a:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+  }
+
+  /* A pull quote: the words in the display face, no box around them. */
   .content-block-quote {
-    margin-block: 1.5rem;
-    padding-block: 0.5rem;
+    margin-block: 2.75rem;
+    color: var(--color-pop);
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 3rem);
+    font-weight: 900;
+    line-height: 1;
+    text-align: center;
+    text-wrap: balance;
+    transform: rotate(-1.5deg);
+  }
+
+  .u-prose :is(ul, ol) {
+    display: grid;
+    gap: 0.625rem;
+    margin-block: 1.375rem;
     padding-left: 1.5rem;
-    border-left: 4px solid hsl(225 80% 70%);
-    color: oklch(87.2% 0.01 258.338);
-    font-style: italic;
+    color: var(--color-body);
+    font-size: clamp(1.0625rem, 1rem + 0.5vw, 1.25rem);
+    line-height: 1.7;
+  }
+
+  .u-prose li::marker {
+    color: var(--color-pop);
+    font-weight: 700;
   }
 
   :where(

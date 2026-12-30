@@ -6,7 +6,6 @@ import { defineConfig } from 'astro/config';
 // network, failing builds or stalling them for 20s+ in retry backoff.
 setDefaultAutoSelectFamily(false);
 import sitemap from '@astrojs/sitemap';
-import icon from 'astro-icon';
 
 // https://astro.build/config
 export default defineConfig({
@@ -36,12 +35,5 @@ export default defineConfig({
       },
     ],
   },
-  integrations: [
-    sitemap(),
-    icon({
-      include: {
-        'mdi:*': true,
-      },
-    }),
-  ],
+  integrations: [sitemap()],
 });

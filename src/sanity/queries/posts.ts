@@ -32,6 +32,7 @@ const toArticleTeaser = (post: Article): ArticleTeaser => ({
   countries: post.countries,
   excerpt: post.excerpt,
   mainImage: post.mainImage,
+  publishedAt: post.publishedAt,
   readingTime: post.readingTime,
   slug: post.slug,
   title: post.title,
@@ -59,6 +60,10 @@ export const getLatestPosts = async (limit: number = 9999) => {
     throw error;
   }
 };
+
+// Every post, newest first: the order the homepage index and the article
+// pages (for "next story") both rely on.
+export const getPostsByDate = async () => sortByPublishDate(await getPosts());
 
 export const getPosts = async () => {
   try {

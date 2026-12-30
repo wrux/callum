@@ -46,6 +46,7 @@ declare global {
     | 'countries'
     | 'excerpt'
     | 'mainImage'
+    | 'publishedAt'
     | 'readingTime'
     | 'slug'
     | 'title'

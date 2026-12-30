@@ -1,0 +1,166 @@
+---
+import SanityPicture from 'astro-sanity-picture';
+import { imageBuilder } from '~/sanity/image';
+
+export type Props = ArticleTeaser & {
+  /** The lead card runs full width with a wider photo. */
+  feature?: boolean;
+  lazy?: boolean;
+};
+
+const {
+  countries,
+  excerpt,
+  feature = false,
+  lazy = true,
+  mainImage,
+  publishedAt,
+  slug,
+  title,
+} = Astro.props;
+
+const year = publishedAt ? String(new Date(publishedAt).getFullYear()) : '';
+const where = countries
+  ?.map((country) => country.name)
+  .filter(Boolean)
+  .join(', ');
+const details = [where, year].filter(Boolean).join(' · ');
+const hotspot = mainImage?.hotspot as { x?: number; y?: number } | undefined;
+const position =
+  hotspot?.x != null && hotspot?.y != null
+    ? `${hotspot.x * 100}% ${hotspot.y * 100}%`
+    : '50% 35%';
+---
+
+<a
+  class:list={['story-card boil-on-hover', feature && 'story-card-feature']}
+  href={`/article/${slug}`}
+>
+  <span
+    class="story-card-photo article-image-frame"
+    style={`--image-position: ${position};`}
+  >
+    {
+      mainImage && (
+        <SanityPicture
+          src={mainImage}
+          imageUrlBuilder={imageBuilder}
+          sizes={
+            feature
+              ? '(max-width: 767px) calc(100vw - 2rem), 80rem'
+              : '(max-width: 767px) calc(100vw - 2rem), (max-width: 1279px) 50vw, 26rem'
+          }
+          widths={
+            feature ? [640, 960, 1280, 1600, 1920] : [320, 480, 640, 800, 960]
+          }
+          sources={[{ options: { quality: 74 } }]}
+          img={{
+            alt: '',
+            class: 'story-card-image',
+            decoding: 'async',
+            fetchpriority: feature ? 'high' : 'auto',
+            loading: lazy ? 'lazy' : 'eager',
+          }}
+        />
+      )
+    }
+  </span>
+  <span class="story-card-body">
+    {feature && <span class="t-small">The latest story</span>}
+    <span class="story-card-title t-display">{title}</span>
+    {feature && excerpt && <span class="story-card-excerpt">{excerpt}</span>}
+    {details && <span class="story-card-details t-small">{details}</span>}
+  </span>
+</a>
+
+<style is:global>
+  .story-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    min-width: 0;
+    text-decoration: none;
+  }
+
+  /* Each photo sits a little crooked, like prints dropped on a table. */
+  .story-card-photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    transform: rotate(var(--tilt, -1deg));
+    transition: transform 520ms var(--ease-spring);
+  }
+
+  .story-card:nth-child(4n + 2) {
+    --tilt: 1.2deg;
+  }
+
+  .story-card:nth-child(4n + 3) {
+    --tilt: -0.6deg;
+  }
+
+  .story-card:nth-child(4n) {
+    --tilt: 1.6deg;
+  }
+
+  .story-card-photo picture,
+  .story-card-image {
+    height: 100%;
+  }
+
+  .story-card-image {
+    object-fit: cover;
+    object-position: var(--image-position, 50% 50%);
+  }
+
+  .story-card:is(:hover, :focus-visible) .story-card-photo {
+    transform: rotate(0deg) scale(1.03);
+  }
+
+  .story-card-body {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .story-card-title {
+    font-size: clamp(1.5rem, 1.25rem + 1.1vw, 2rem);
+    transition: color 200ms ease;
+  }
+
+  .story-card:is(:hover, :focus-visible) .story-card-title {
+    color: var(--color-pop);
+  }
+
+  .story-card-feature {
+    --tilt: -0.8deg;
+
+    grid-column: 1 / -1;
+  }
+
+  .story-card-feature .story-card-photo {
+    aspect-ratio: 4 / 3;
+
+    @media (width >= 48rem) {
+      aspect-ratio: 21 / 9;
+    }
+  }
+
+  .story-card-feature {
+    gap: 1.5rem;
+  }
+
+  .story-card-feature .story-card-body {
+    gap: 0.625rem;
+  }
+
+  .story-card-feature .story-card-title {
+    font-size: clamp(2.75rem, 1.5rem + 6.5vw, 7.5rem);
+    line-height: 0.92;
+  }
+
+  .story-card-excerpt {
+    max-width: 38em;
+    color: var(--color-body);
+    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+    line-height: 1.45;
+  }
+</style>
