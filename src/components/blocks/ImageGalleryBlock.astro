@@ -1,58 +1,47 @@
 ---
-import SanityPicture from 'astro-sanity-picture';
+import { altFor, getSite, type Picture } from '~/lib/content';
+import Photo from '../Photo.astro';
 import Section from '../Section.astro';
-import { imageBuilder } from '~/sanity/image';
-import { photoIdFromAsset } from '~/sanity/queries';
 import ImageCaptionButton from './ImageCaptionButton.astro';
 
 export interface Props {
   node: {
-    images: {
-      caption: string;
-      image: ImageWithMeta;
-    }[];
+    images?: { caption?: string; image: Picture }[];
   };
 }
 
-const { images } = Astro.props.node;
+const images = (Astro.props.node.images ?? []).filter((item) => item.image?.id);
+const site = await getSite(Astro.locals);
 
-const ratioOf = (image: ImageWithMeta) => {
-  const dimensions = image.asset.metadata?.dimensions;
-  return dimensions?.width && dimensions?.height
-    ? dimensions.width / dimensions.height
-    : 4 / 3;
-};
+const ratioOf = (image: Picture) =>
+  image.width && image.height ? image.width / image.height : 4 / 3;
 ---
 
 <Section width="article" data-block="image-gallery">
   <div class="photo-rows">
     {
-      images.map(({ caption, image }) => (
-        <figure
-          class="photo-rows-item"
-          style={`--ratio: ${ratioOf(image).toFixed(4)};`}
-        >
-          <a
-            class="article-image-frame photo-link"
-            href={`/photos/${photoIdFromAsset(image.asset._id)}`}
-            aria-label={`View photo${caption ? `: ${caption}` : ''}`}
+      images.map(({ caption, image }) => {
+        const photo = site.photoByMedia.get(image.id);
+        return (
+          <figure
+            class="photo-rows-item"
+            style={`--ratio: ${ratioOf(image).toFixed(4)};`}
           >
-            <SanityPicture
-              src={image}
-              imageUrlBuilder={imageBuilder}
-              sizes="(max-width: 767px) 60vw, 34vw"
-              widths={[320, 480, 640, 800, 960, 1280]}
-              sources={[{ options: { quality: 76 } }]}
-              img={{
-                alt: image.asset.alt || caption || '',
-                decoding: 'async',
-                loading: 'lazy',
-              }}
-            />
-          </a>
-          <ImageCaptionButton caption={caption} />
-        </figure>
-      ))
+            <a
+              class="article-image-frame photo-link"
+              href={photo ? `/photos/${photo.slug}` : undefined}
+              aria-label={`View photo${caption ? `: ${caption}` : ''}`}
+            >
+              <Photo
+                image={image}
+                alt={altFor(site, image, caption)}
+                sizes="(max-width: 767px) 60vw, 34vw"
+              />
+            </a>
+            <ImageCaptionButton caption={caption} />
+          </figure>
+        );
+      })
     }
   </div>
 </Section>

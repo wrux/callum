@@ -1,25 +1,17 @@
 ---
+import Photo from '~/components/Photo.astro';
 import StoryCard from '~/components/StoryCard.astro';
 import StoryRow from '~/components/StoryRow.astro';
-import SanityPicture from 'astro-sanity-picture';
 import { SITE_SUMMARY, SITE_TAGLINE } from '~/consts';
-import { imageBuilder } from '~/sanity/image';
-import { getLatestPosts } from '~/sanity/queries';
+import { getSite } from '~/lib/content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
-const posts = await getLatestPosts();
+const { stories } = await getSite(Astro.locals);
+
 // The newest story leads, the next three get cards, the rest are listed.
-const [latest, ...others] = posts;
+const [latest, ...others] = stories;
 const cards = others.slice(0, 3);
 const older = others.slice(3);
-
-const latestHotspot = latest?.mainImage?.hotspot as
-  | { x?: number; y?: number }
-  | undefined;
-const latestPosition =
-  latestHotspot?.x != null && latestHotspot?.y != null
-    ? `${latestHotspot.x * 100}% ${latestHotspot.y * 100}%`
-    : '50% 35%';
 ---
 
 <BaseLayout
@@ -42,23 +34,12 @@ const latestPosition =
             class="home-hero-latest boil-on-hover"
             href={`/article/${latest.slug}`}
           >
-            <span
-              class="home-hero-photo article-image-frame"
-              style={`--image-position: ${latestPosition};`}
-            >
-              <SanityPicture
-                src={latest.mainImage}
-                imageUrlBuilder={imageBuilder}
+            <span class="home-hero-photo article-image-frame">
+              <Photo
+                class="home-hero-image"
+                image={latest.image}
                 sizes="(max-width: 959px) calc(100vw - 2rem), 40rem"
-                widths={[480, 640, 800, 960, 1280]}
-                sources={[{ options: { quality: 76 } }]}
-                img={{
-                  alt: '',
-                  class: 'home-hero-image',
-                  decoding: 'async',
-                  fetchpriority: 'high',
-                  loading: 'eager',
-                }}
+                priority
               />
             </span>
             <span class="t-small">The latest story</span>
@@ -83,7 +64,7 @@ const latestPosition =
           </h2>
           <div class="home-stories-cards">
             {cards.map((post) => (
-              <StoryCard {...post} />
+              <StoryCard story={post} />
             ))}
           </div>
         </section>
@@ -98,7 +79,7 @@ const latestPosition =
           </h2>
           <div class="home-older-list">
             {older.map((post) => (
-              <StoryRow {...post} />
+              <StoryRow story={post} />
             ))}
           </div>
         </section>

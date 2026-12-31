@@ -1,0 +1,58 @@
+---
+/**
+ * A photo from the EmDash media library, resized at build into WebP.
+ *
+ * Every photo is made in the same three widths (480, 960 and 1920, fewer for a
+ * small original) wherever it appears, so a thumbnail, a card and the photo's
+ * own page share one set of files and `sizes` tells the browser which to take.
+ * Asking for other widths here would multiply the files a build makes.
+ *
+ * It is never cropped: a frame that wants a different shape crops it with
+ * `object-fit`, and EmDash sets `object-position` from the photo's focal
+ * point. EmDash also puts the loading blur behind it.
+ */
+import { Image } from 'emdash/ui';
+import type { Picture } from '~/lib/content';
+
+export interface Props {
+  alt?: string;
+  class?: string;
+  image: Picture;
+  /** Load straight away with high priority (the first photo on a page). */
+  priority?: boolean;
+  /** How wide the photo is shown at each window size; the browser picks a file from it. */
+  sizes: string;
+}
+
+// Must stay in step with `image.breakpoints` in astro.config.mjs.
+const BASE_WIDTH = 960;
+
+const {
+  alt = '',
+  class: className,
+  image,
+  priority = false,
+  sizes,
+} = Astro.props;
+
+const ratio =
+  image?.width && image?.height ? image.width / image.height : 3 / 2;
+const shownWidth = Math.min(BASE_WIDTH, image?.width ?? BASE_WIDTH);
+const shownHeight = Math.round(shownWidth / ratio);
+---
+
+{
+  image?.id && (
+    <Image
+      image={image}
+      alt={alt}
+      class={className}
+      width={shownWidth}
+      height={shownHeight}
+      sizes={sizes}
+      formats={['webp']}
+      quality={72}
+      priority={priority}
+    />
+  )
+}

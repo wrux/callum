@@ -391,3 +391,13 @@
     margin-block: clamp(4rem, -1rem + 10.4vw, 8rem);
   }
 }
+
+/* A photo fills its frame and the frame crops it. This sits outside the layers
+   on purpose: EmDash's own image style is unlayered and sets the height to
+   auto, and an unlayered rule always beats a layered one. */
+.article-image-frame img.emdash-image-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

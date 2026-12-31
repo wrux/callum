@@ -1,6 +1,5 @@
 ---
 import { PortableText as PortableTextInternal } from 'astro-portabletext';
-import { mergeComponents } from 'astro-portabletext/utils';
 import ImageBlock from './blocks/ImageBlock.astro';
 import ImageGalleryBlock from './blocks/ImageGalleryBlock.astro';
 import InlineImagesBlock from './blocks/InlineImagesBlock.astro';
@@ -9,11 +8,11 @@ import Block from './blocks/Block.astro';
 
 type PortableTextProps = Parameters<typeof PortableTextInternal>[0];
 
-export type Props = Pick<PortableTextProps, 'value' | 'components'>;
+export type Props = Pick<PortableTextProps, 'value'>;
 
-const { value, components: overrideComponents = {} } = Astro.props;
+const { value } = Astro.props;
 
-const customComponents = {
+const components = {
   block: {
     h1: Block,
     h2: Block,
@@ -25,14 +24,13 @@ const customComponents = {
     normal: Block,
   },
   type: {
-    imageBlock: ImageBlock,
-    imageGalleryBlock: ImageGalleryBlock,
-    inlineImagesBlock: InlineImagesBlock,
-    textBlock: TextBlock,
+    // The four blocks a story is made of, as EmDash names them.
+    text: TextBlock,
+    image: ImageBlock,
+    image_row: InlineImagesBlock,
+    gallery: ImageGalleryBlock,
   },
 };
-
-const components = mergeComponents(customComponents, overrideComponents);
 ---
 
 <PortableTextInternal value={value} components={components} />

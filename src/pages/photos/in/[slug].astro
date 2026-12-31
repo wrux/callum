@@ -1,39 +1,30 @@
 ---
+import Photo from '~/components/Photo.astro';
+import { buildLocals, getSite } from '~/lib/content';
+import { shareImage } from '~/lib/media';
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { imageBuilder } from '~/sanity/image';
-import { getPhotoTrips, type Photo, type PhotoTrip } from '~/sanity/queries';
 
 export async function getStaticPaths() {
-  const trips = await getPhotoTrips();
+  const { trips } = await getSite(buildLocals);
 
-  return trips.map((trip) => ({
-    params: { slug: trip.story.slug },
-    props: { trip },
-  }));
+  return trips.map((trip) => ({ params: { slug: trip.story.slug } }));
 }
 
-export type Props = {
-  trip: PhotoTrip;
-};
+const site = await getSite(Astro.locals);
+const trip = site.trips.find((entry) => entry.story.slug === Astro.params.slug);
 
-const { trip } = Astro.props as Props;
+if (!trip) {
+  return new Response(null, { status: 404 });
+}
+
 const { photos, story } = trip;
-
-// Thumbnails are requested by height so every row costs about the same.
-const thumb = (photo: Photo, height: number) =>
-  imageBuilder
-    .image(photo.image)
-    .height(height)
-    .width(Math.round(height * photo.ratio))
-    .quality(70)
-    .url();
 ---
 
 <BaseLayout
   meta={{
     title: `Photos from ${story.title} | callum.co.uk`,
     description: `${photos.length} photographs from the story "${story.title}".`,
-    image: imageBuilder.image(photos[0].image).width(1600).height(900).url(),
+    image: await shareImage(Astro, photos[0].image),
   }}
 >
   <div class="u-container trip-page">
@@ -57,19 +48,16 @@ const thumb = (photo: Photo, height: number) =>
         photos.map((photo, index) => (
           <a
             class="photo-rows-item trip-item"
-            href={`/photos/${photo.id}`}
+            href={`/photos/${photo.slug}`}
             style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
             aria-label={photo.title}
           >
             <span class="article-image-frame">
-              <img
-                src={thumb(photo, 360)}
-                srcset={`${thumb(photo, 360)} 1x, ${thumb(photo, 720)} 2x`}
+              <Photo
+                image={photo.image}
                 alt={photo.alt}
-                width={Math.round(360 * photo.ratio)}
-                height="360"
-                decoding="async"
-                loading={index < 8 ? 'eager' : 'lazy'}
+                sizes="(max-width: 575px) 60vw, 30vw"
+                priority={index < 8}
               />
             </span>
           </a>

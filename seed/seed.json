@@ -1,0 +1,14 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "Callum Bonnyman",
+    "description": "Journeys beyond the obvious. A travel blog by Callum Bonnyman.",
+    "author": "Callum Bonnyman"
+  },
+  "settings": {
+    "title": "Callum Bonnyman",
+    "tagline": "Journeys beyond the obvious",
+    "url": "https://callum.co.uk"
+  }
+}

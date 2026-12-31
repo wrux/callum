@@ -1,56 +1,27 @@
 ---
-import SanityPicture from 'astro-sanity-picture';
-import { imageBuilder } from '~/sanity/image';
+import type { Story } from '~/lib/content';
+import Photo from './Photo.astro';
 
-export type Props = ArticleTeaser & {
+export type Props = {
   lazy?: boolean;
+  story: Story;
 };
 
-const {
-  countries,
-  excerpt,
-  lazy = true,
-  mainImage,
-  publishedAt,
-  slug,
-  title,
-} = Astro.props;
+const { lazy = true, story } = Astro.props;
+const { countries, excerpt, image, slug, title, year } = story;
 
-const year = publishedAt ? String(new Date(publishedAt).getFullYear()) : '';
-const where = countries
-  ?.map((country) => country.name)
-  .filter(Boolean)
-  .join(', ');
+const where = countries.map((country) => country.name).join(', ');
 const details = [where, year].filter(Boolean).join(' · ');
-const hotspot = mainImage?.hotspot as { x?: number; y?: number } | undefined;
-const position =
-  hotspot?.x != null && hotspot?.y != null
-    ? `${hotspot.x * 100}% ${hotspot.y * 100}%`
-    : '50% 35%';
 ---
 
 <a class="story-card boil-on-hover" href={`/article/${slug}`}>
-  <span
-    class="story-card-photo article-image-frame"
-    style={`--image-position: ${position};`}
-  >
-    {
-      mainImage && (
-        <SanityPicture
-          src={mainImage}
-          imageUrlBuilder={imageBuilder}
-          sizes="(max-width: 831px) calc(100vw - 2rem), 26rem"
-          widths={[320, 480, 640, 800, 960]}
-          sources={[{ options: { quality: 74 } }]}
-          img={{
-            alt: '',
-            class: 'story-card-image',
-            decoding: 'async',
-            loading: lazy ? 'lazy' : 'eager',
-          }}
-        />
-      )
-    }
+  <span class="story-card-photo article-image-frame">
+    <Photo
+      class="story-card-image"
+      image={image}
+      sizes="(max-width: 831px) calc(100vw - 2rem), 26rem"
+      priority={!lazy}
+    />
   </span>
   <span class="story-card-body">
     <span class="story-card-title t-display">{title}</span>
@@ -94,8 +65,10 @@ const position =
   }
 
   .story-card-image {
+    width: 100%;
     object-fit: cover;
-    object-position: var(--image-position, 50% 50%);
+    /* A photo with no focal point set favours its upper part. */
+    object-position: 50% 35%;
   }
 
   .story-card:is(:hover, :focus-visible) .story-card-photo {

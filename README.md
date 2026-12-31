@@ -2,6 +2,8 @@
 
 Quick and simple website for [callum.co.uk](https://callum.co.uk), built with [AstroJS](https://astro.build) and [Sanity.io](https://anity.io).
 
+The site is part way through moving from Sanity to [EmDash](https://emdashcms.com): on this branch the pages read from EmDash. See [`migration/README.md`](migration/README.md).
+
 Feel free to fork this project or take code as you please, with two exceptions.
 
 ## What isn't included

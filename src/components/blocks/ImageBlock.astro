@@ -1,47 +1,31 @@
 ---
-import SanityPicture from 'astro-sanity-picture';
+import { altFor, getSite } from '~/lib/content';
+import Photo from '../Photo.astro';
 import Section from '../Section.astro';
-import { imageBuilder } from '~/sanity/image';
-import { photoIdFromAsset } from '~/sanity/queries';
 import ImageCaptionButton from './ImageCaptionButton.astro';
 
 const { caption, image } = Astro.props.node;
+const site = await getSite(Astro.locals);
+const photo = site.photoByMedia.get(image?.id);
 ---
 
-<Section data-block="image" width="article">
-  <figure class="photo-single">
-    <a
-      class="article-image-frame photo-link"
-      href={`/photos/${photoIdFromAsset(image.asset._id)}`}
-      aria-label={`View photo${caption ? `: ${caption}` : ''}`}
-    >
-      <SanityPicture
-        src={image}
-        imageUrlBuilder={imageBuilder}
-        style={{
-          width: '100%',
-          height: 'auto',
-        }}
-        sizes="(max-width: 1023px) calc(100vw - 2rem), 992px"
-        widths={[640, 960, 1280, 1600, 1984]}
-        sources={[{ options: { quality: 76 } }]}
-        img={{
-          alt: image.asset.alt || caption || '',
-          decoding: 'async',
-          loading: 'lazy',
-        }}
-      />
-    </a>
-    <ImageCaptionButton caption={caption} />
-  </figure>
-</Section>
-
-<style is:global>
-  .photo-single {
-    margin: 0;
-  }
-
-  .photo-single .photo-caption {
-    text-align: center;
-  }
-</style>
+{
+  image?.id && (
+    <Section data-block="image" width="article">
+      <figure class="photo-single">
+        <a
+          class="article-image-frame photo-link"
+          href={photo ? `/photos/${photo.slug}` : undefined}
+          aria-label={`View photo${caption ? `: ${caption}` : ''}`}
+        >
+          <Photo
+            image={image}
+            alt={altFor(site, image, caption)}
+            sizes="(max-width: 1023px) calc(100vw - 2rem), 992px"
+          />
+        </a>
+        <ImageCaptionButton caption={caption} />
+      </figure>
+    </Section>
+  )
+}

@@ -1,43 +1,35 @@
 ---
-import { imageBuilder } from '~/sanity/image';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import DateTime from '~/components/DateTime.astro';
 import HeroMedia from '~/components/HeroMedia.astro';
 import PortableText from '~/components/PortableText.astro';
 import TableOfContentsList from '~/components/TableOfContentsList.astro';
-import { getPostsByDate } from '~/sanity/queries';
+import { buildLocals, getSite } from '~/lib/content';
+import { shareImage } from '~/lib/media';
 
 export async function getStaticPaths() {
-  const posts = await getPostsByDate();
-  return posts.map((post, index) => {
-    // Posts are newest first, so the next story to read is the next older one.
-    const next = posts[index + 1];
+  const { stories } = await getSite(buildLocals);
 
-    return {
-      params: { slug: post.slug },
-      props: {
-        post,
-        next: next
-          ? { excerpt: next.excerpt, slug: next.slug, title: next.title }
-          : undefined,
-      },
-    };
-  });
+  return stories.map((story) => ({ params: { slug: story.slug } }));
 }
 
-export type Props = {
-  next?: Pick<Article, 'excerpt' | 'slug' | 'title'>;
-  post: Article;
-};
+const site = await getSite(Astro.locals);
+const index = site.stories.findIndex(
+  (story) => story.slug === Astro.params.slug,
+);
+const post = site.stories[index];
 
-const { next, post } = Astro.props as Props;
-const heroImageAlt = post.mainImage?.asset.alt || post.title || '';
-const hasReadingTime =
-  typeof post.readingTime === 'number' && post.readingTime > 0;
-const countryNames = post.countries
-  ?.map((country) => country.name)
-  .filter(Boolean)
-  .join(', ');
+if (!post) {
+  return new Response(null, { status: 404 });
+}
+
+// Stories are newest first, so the next one to read is the next older one.
+const next = site.stories[index + 1];
+const leadPhoto = site.photoByMedia.get(post.image?.id);
+const heroImageAlt = leadPhoto?.alt || post.title || '';
+
+const hasReadingTime = post.readingTime > 0;
+const countryNames = post.countries.map((country) => country.name).join(', ');
 
 type PortableTextChild = {
   text?: string;
@@ -71,7 +63,7 @@ const getHeadingText = (block: PortableTextHeadingBlock) =>
     .join('')
     .trim() || '';
 
-const tableOfContents = ((post.content || []) as ArticleContentBlock[])
+const tableOfContents = (post.body as ArticleContentBlock[])
   .flatMap((contentBlock) => contentBlock.content || [])
   .filter(
     (block) =>
@@ -124,9 +116,7 @@ const showTableOfContents = tableOfContentsTree.length > 1;
   meta={{
     title: `${post.title} | callum.co.uk`,
     description: post.excerpt,
-    image:
-      post.mainImage &&
-      imageBuilder.image(post.mainImage).width(1600).height(900).url(),
+    image: await shareImage(Astro, post.image),
   }}
 >
   <article class="article-page u-container">
@@ -151,9 +141,9 @@ const showTableOfContents = tableOfContentsTree.length > 1;
     </header>
 
     <HeroMedia
-      image={post.mainImage}
+      image={post.image}
       alt={heroImageAlt}
-      caption={post.mainImage?.alt}
+      background={leadPhoto?.background}
     />
 
     {
@@ -169,7 +159,7 @@ const showTableOfContents = tableOfContentsTree.length > 1;
 
     {/* Every block centres itself: text in a reading column, photos wider. */}
     <div class="article-body">
-      <PortableText value={post.content} />
+      <PortableText value={post.body} />
     </div>
 
     {

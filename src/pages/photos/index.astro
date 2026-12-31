@@ -1,22 +1,12 @@
 ---
+import Photo from '~/components/Photo.astro';
+import { getSite } from '~/lib/content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { imageBuilder } from '~/sanity/image';
-import { getPhotoTrips, getPhotos } from '~/sanity/queries';
 
-const photos = await getPhotos();
-const trips = await getPhotoTrips();
+const { photos, trips } = await getSite(Astro.locals);
 const countries = [
   ...new Set(trips.flatMap((trip) => trip.story.countries)),
 ].sort();
-
-const cover = (trip: (typeof trips)[number], width: number) =>
-  imageBuilder
-    .image(trip.photos[0].image)
-    .width(width)
-    .height(Math.round((width * 3) / 4))
-    .fit('crop')
-    .quality(72)
-    .url();
 ---
 
 <BaseLayout
@@ -77,15 +67,10 @@ const cover = (trip: (typeof trips)[number], width: number) =>
               class="photos-trip-cover article-image-frame"
               style={`--photo-bg: ${trip.photos[0].background ?? 'var(--color-raise)'};`}
             >
-              <img
-                src={cover(trip, 480)}
-                srcset={`${cover(trip, 480)} 480w, ${cover(trip, 800)} 800w`}
+              <Photo
+                image={trip.photos[0].image}
                 sizes="(max-width: 767px) calc(100vw - 2rem), 26rem"
-                alt=""
-                width="480"
-                height="360"
-                decoding="async"
-                loading={index < 3 ? 'eager' : 'lazy'}
+                priority={index < 3}
               />
               <span class="photos-trip-count">{trip.photos.length} photos</span>
             </span>

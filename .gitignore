@@ -23,3 +23,9 @@ pnpm-debug.log*
 
 # font build environment
 .venv-font/
+
+# EmDash: local database and media, local-only working seed, migration data
+.wrangler/
+.emdash/
+migration/data/
+migration/*.emdash

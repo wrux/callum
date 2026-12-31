@@ -332,6 +332,33 @@ Callum answered questions 1 to 8. Where an answer differs from the recommendatio
 
 Questions 9 to 13 are not answered yet; the recommended answers are used until they are.
 
+### What the first rehearsal showed, 31 December 2026
+
+A full rehearsal ran on this machine on the `emdash-migration` branch: export, reshape, load into a local EmDash 1.8 site, check, and a complete static build with every page reading from EmDash. How to run it is in `migration/README.md`.
+
+**Worked**
+
+- Every count matched the report: 16 stories, 19 countries, 240 photo entries, 254 uses, 186 blocks (81 / 65 / 25 / 15), 119 captions, 34 alt texts, 9 with GPS, 6 focal points, 13 leftovers, 250 files stored byte for byte as uploaded, all 250 with a loading placeholder.
+- The build made 516 pages (the extra ones are the old short photo addresses, each sending the visitor on to the new one).
+- Astro does keep resized photos between builds on the same machine: about 2 minutes cold, 20 seconds warm.
+- Slugs that start with a digit are accepted. Sanity's links inside text render unchanged. No photo has two different focal points.
+
+**Different from the plan**
+
+- **Sanity will not hand an untouched original to a signed-out request.** It serves a recompressed copy with the camera data removed (half the size). The rehearsal used those copies. The real import needs `npx sanity login` first; the load step refuses the copies unless told to accept them.
+- **Photo sizes.** Copying today's widths made 3,107 files and 720 MB. Every photo is now made in the same three widths (480, 960, 1920) wherever it appears, plus one 1200 × 630 picture for link previews: about 1,300 files and 270 MB from the recompressed copies. Expect more from the originals.
+- **Camera details: 15 photos, not 32.** 32 files carry camera data, but only 15 have the fields the photo page shows. This matches the live site.
+- **The pages could not be moved one at a time.** Under the Cloudflare adapter the old Sanity pages fail in development, so the whole site was switched in one go. `src/sanity/` and the Studio are still in the repo but no page uses them.
+- **Entries are created as drafts and then published**; the publish step is what takes the original date.
+- **Untitled photos** (51 of them) get an address from their story and a number, such as `/photos/chernobyl-3`. A caption or an approved sheet row gives a better one.
+- `@astrojs/cloudflare` is pinned to version 14, as on manhole. Version 15 wants a different config file.
+
+**Still to prove**
+
+- The Cloudflare build from Git reading the live database and fetching originals (decision 2), and whether its build cache keeps the resized photos.
+- A site import keeping the photo ids consistent between stories and photo entries.
+- How many files and how large a deploy is with the real originals.
+
 ## 10. Rough sizes
 
 | Phase | Size | Who |

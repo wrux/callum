@@ -1,41 +1,39 @@
 ---
+import Photo from '~/components/Photo.astro';
+import { buildLocals, getSite } from '~/lib/content';
+import { shareImage } from '~/lib/media';
 import BaseLayout from '~/layouts/BaseLayout.astro';
-import { imageBuilder } from '~/sanity/image';
-import { getPhotos, type Photo } from '~/sanity/queries';
 
 export async function getStaticPaths() {
-  const photos = await getPhotos();
+  const { photos } = await getSite(buildLocals);
 
-  return photos.map((photo, index) => ({
-    params: { id: photo.id },
-    props: {
-      photo,
-      previous: photos[index - 1],
-      next: photos[index + 1],
-      position: index + 1,
-      total: photos.length,
-    },
-  }));
+  return [
+    ...photos.map((photo) => ({ params: { slug: photo.slug } })),
+    // The short ids these pages first went live with still work: each sends
+    // the visitor on to the photo's readable address.
+    ...photos
+      .filter((photo) => photo.legacyId && photo.legacyId !== photo.slug)
+      .map((photo) => ({ params: { slug: photo.legacyId } })),
+  ];
 }
 
-export type Props = {
-  next?: Photo;
-  photo: Photo;
-  position: number;
-  previous?: Photo;
-  total: number;
-};
+const site = await getSite(Astro.locals);
+const { photos } = site;
+const index = photos.findIndex((entry) => entry.slug === Astro.params.slug);
 
-const { next, photo, position, previous, total } = Astro.props as Props;
+if (index === -1) {
+  const moved = photos.find((entry) => entry.legacyId === Astro.params.slug);
 
-const sized = (width: number) =>
-  imageBuilder.image(photo.image).width(width).quality(80).url();
-const widths = [640, 960, 1280, 1600, 2000].filter(
-  (width) => width <= photo.width,
-);
-const srcset = (widths.length > 0 ? widths : [photo.width])
-  .map((width) => `${sized(width)} ${width}w`)
-  .join(', ');
+  return moved
+    ? Astro.redirect(`/photos/${moved.slug}`, 301)
+    : new Response(null, { status: 404 });
+}
+
+const photo = photos[index];
+const previous = photos[index - 1];
+const next = photos[index + 1];
+const position = index + 1;
+const total = photos.length;
 
 const takenOn = photo.takenOn
   ? new Date(photo.takenOn).toLocaleDateString('en-GB', {
@@ -62,7 +60,7 @@ const details = [
   meta={{
     title: `${photo.title} | Photos | callum.co.uk`,
     description: `${photo.title}. A photograph from the story "${photo.story.title}".`,
-    image: imageBuilder.image(photo.image).width(1600).height(900).url(),
+    image: await shareImage(Astro, photo.image),
   }}
 >
   <article class="u-container photo-page">
@@ -70,16 +68,12 @@ const details = [
       class="photo-page-figure"
       style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
     >
-      <img
+      <Photo
         class="photo-page-image"
-        src={sized(Math.min(1280, photo.width))}
-        srcset={srcset}
-        sizes="(max-width: 1023px) calc(100vw - 2rem), 56rem"
+        image={photo.image}
         alt={photo.alt}
-        width={photo.width}
-        height={photo.height}
-        decoding="async"
-        fetchpriority="high"
+        sizes="(max-width: 1023px) calc(100vw - 2rem), 56rem"
+        priority
       />
     </figure>
 
@@ -123,7 +117,7 @@ const details = [
             previous ? (
               <a
                 class="photo-page-step t-display boil-on-hover"
-                href={`/photos/${previous.id}`}
+                href={`/photos/${previous.slug}`}
                 aria-label={`Previous photo: ${previous.title}`}
               >
                 <span class="icon" aria-hidden="true">
@@ -139,7 +133,7 @@ const details = [
             next && (
               <a
                 class="photo-page-step t-display boil-on-hover"
-                href={`/photos/${next.id}`}
+                href={`/photos/${next.slug}`}
                 aria-label={`Next photo: ${next.title}`}
               >
                 Next{' '}

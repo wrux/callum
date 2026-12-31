@@ -1,9 +1,9 @@
 ---
 import StoryCard from '~/components/StoryCard.astro';
-import { getLatestPosts } from '~/sanity/queries';
+import { getSite } from '~/lib/content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
-const posts = await getLatestPosts(3);
+const posts = (await getSite(Astro.locals)).stories.slice(0, 3);
 ---
 
 <BaseLayout
@@ -31,7 +31,7 @@ const posts = await getLatestPosts(3);
       posts.length > 0 && (
         <div class="not-found-stories">
           {posts.map((post) => (
-            <StoryCard {...post} />
+            <StoryCard story={post} />
           ))}
         </div>
       )

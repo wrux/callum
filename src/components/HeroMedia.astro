@@ -1,53 +1,34 @@
 ---
-import { createImageUrlBuilder } from '@sanity/image-url';
-import { sanityClient } from '~/sanity/client';
+import type { Picture } from '~/lib/content';
+import Photo from './Photo.astro';
 
 export interface Props {
   alt: string;
+  /** Dominant colour, shown while the photo loads. */
+  background?: string;
   caption?: string;
-  image?: any;
+  image?: Picture;
 }
 
-const { alt, caption, image } = Astro.props;
+const { alt, background, caption, image } = Astro.props;
 
-const imageBuilder = createImageUrlBuilder(sanityClient)
-  .fit('max')
-  .format('webp');
-
-const dimensions = image?.asset?.metadata?.dimensions;
-const width: number = dimensions?.width ?? 1600;
-const height: number = dimensions?.height ?? 1067;
+const width: number = image?.width ?? 1600;
+const height: number = image?.height ?? 1067;
 const ratio = width / height;
-const background: string =
-  image?.asset?.metadata?.background ?? 'var(--color-raise)';
-
-const sized = (size: number) =>
-  imageBuilder.image(image).width(size).quality(78).url();
-const widths = [640, 960, 1280, 1600, 2000, 2400].filter(
-  (size) => size <= width,
-);
-const srcset = (widths.length > 0 ? widths : [width])
-  .map((size) => `${sized(size)} ${size}w`)
-  .join(', ');
 ---
 
 {
   image && (
     <figure
       class="hero-media"
-      style={`--ratio: ${ratio.toFixed(4)}; --photo-bg: ${background};`}
+      style={`--ratio: ${ratio.toFixed(4)}; --photo-bg: ${background ?? 'var(--color-raise)'};`}
     >
-      <img
+      <Photo
         class="hero-media-image"
-        src={sized(Math.min(1600, width))}
-        srcset={srcset}
-        sizes="(max-width: 1327px) calc(100vw - 2rem), 80rem"
+        image={image}
         alt={alt}
-        width={width}
-        height={height}
-        decoding="async"
-        fetchpriority="high"
-        loading="eager"
+        sizes="(max-width: 1327px) calc(100vw - 2rem), 80rem"
+        priority
       />
       {caption && <figcaption class="u-visually-hidden">{caption}</figcaption>}
     </figure>

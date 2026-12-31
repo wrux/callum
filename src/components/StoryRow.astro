@@ -1,42 +1,18 @@
 ---
-import { imageBuilder } from '~/sanity/image';
+import type { Story } from '~/lib/content';
+import Photo from './Photo.astro';
 
-export type Props = ArticleTeaser;
+export type Props = { story: Story };
 
-const { countries, mainImage, publishedAt, slug, title } = Astro.props;
+const { countries, image, slug, title, year } = Astro.props.story;
 
-const year = publishedAt ? String(new Date(publishedAt).getFullYear()) : '';
-const where = countries
-  ?.map((country) => country.name)
-  .filter(Boolean)
-  .join(', ');
+const where = countries.map((country) => country.name).join(', ');
 const details = [where, year].filter(Boolean).join(' · ');
-
-const thumb = (width: number) =>
-  imageBuilder
-    .image(mainImage)
-    .width(width)
-    .height(Math.round((width * 3) / 4))
-    .fit('crop')
-    .quality(70)
-    .url();
 ---
 
 <a class="story-row boil-on-hover" href={`/article/${slug}`}>
   <span class="story-row-photo article-image-frame" aria-hidden="true">
-    {
-      mainImage && (
-        <img
-          src={thumb(224)}
-          srcset={`${thumb(224)} 1x, ${thumb(448)} 2x`}
-          alt=""
-          width="112"
-          height="84"
-          decoding="async"
-          loading="lazy"
-        />
-      )
-    }
+    <Photo class="story-row-image" image={image} sizes="7rem" />
   </span>
   <span class="story-row-body">
     <span class="story-row-title t-display">{title}</span>

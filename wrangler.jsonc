@@ -1,9 +1,48 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "callum",
-  "compatibility_date": "2026-11-01",
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+  // A new Worker: the Sanity-built `callum` Worker stays as it is, as the way back.
+  "name": "callum-emdash",
+  // The wrux account, shared with manhole.gallery.
+  "account_id": "6a12adbe800ddda358220d2b4ccf4fd4",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  // EmDash content database. The first deploy creates it; put its id here afterwards.
+  // `remote`: a production build prerenders from the live database.
+  // Dev and local builds keep to .wrangler/state.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "callum",
+      "remote": true,
+    },
+  ],
+  // EmDash media library. Create it once with
+  // `npx wrangler r2 bucket create callum-media`.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "callum-media",
+    },
+  ],
+  // Astro sessions (EmDash admin sign-in). The first deploy creates it; put its id here afterwards.
+  "kv_namespaces": [{ "binding": "SESSION" }],
+  // Resizes and re-encodes media for the Image component.
+  "images": {
+    "binding": "IMAGES",
+  },
+  // Co-editing rooms, one Durable Object per entry being edited.
+  "durable_objects": {
+    "bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
+  },
+  "exports": {
+    "EmDashRoom": { "type": "durable-object", "storage": "sqlite" },
+  },
+  // Scheduled publishing and general EmDash maintenance.
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
+  "observability": {
+    "enabled": true,
+  },
 }

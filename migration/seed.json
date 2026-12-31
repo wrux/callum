@@ -1,0 +1,173 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "Callum Bonnyman (migration)",
+    "description": "The content model for callum.co.uk. Used on this machine only, to load the Sanity export into a local EmDash site. Copy it to .emdash/seed.json before the first `npm run dev`. The seed that ships (seed/seed.json) defines no collections, because a site package can only be imported into a site without any.",
+    "author": "Callum Bonnyman"
+  },
+  "settings": {
+    "title": "Callum Bonnyman",
+    "tagline": "Journeys beyond the obvious",
+    "url": "https://callum.co.uk"
+  },
+  "blockTypes": [
+    {
+      "slug": "text",
+      "label": "Text",
+      "currentVersion": 1,
+      "versions": [
+        { "version": 1, "fields": [{ "slug": "content", "label": "Text", "type": "portableText" }] }
+      ]
+    },
+    {
+      "slug": "image",
+      "label": "Photo",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            { "slug": "image", "label": "Photo", "type": "image", "required": true },
+            { "slug": "caption", "label": "Caption", "type": "string" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "image_row",
+      "label": "Row of photos",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "images",
+              "label": "Photos",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  { "slug": "image", "label": "Photo", "type": "image", "required": true },
+                  { "slug": "caption", "label": "Caption", "type": "string" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "gallery",
+      "label": "Gallery",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "images",
+              "label": "Photos",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  { "slug": "image", "label": "Photo", "type": "image", "required": true },
+                  { "slug": "caption", "label": "Caption", "type": "string" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "slug": "posts",
+      "label": "Stories",
+      "labelSingular": "Story",
+      "urlPattern": "/article/{slug}",
+      "supports": ["drafts", "revisions", "search", "seo"],
+      "sortOrder": 1,
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string", "required": true, "searchable": true },
+        { "slug": "main_image", "label": "Lead photo", "type": "image", "required": true },
+        { "slug": "excerpt", "label": "Excerpt", "type": "text", "searchable": true },
+        {
+          "slug": "countries",
+          "label": "Countries",
+          "type": "reference",
+          "validation": { "relation": "post_countries" }
+        },
+        {
+          "slug": "body",
+          "label": "Story",
+          "type": "blocks",
+          "validation": { "allowedTypes": ["text", "image", "image_row", "gallery"] }
+        }
+      ]
+    },
+    {
+      "slug": "photos",
+      "label": "Photos",
+      "labelSingular": "Photo",
+      "urlPattern": "/photos/{slug}",
+      "supports": ["drafts", "revisions", "search"],
+      "sortOrder": 2,
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string", "required": true, "searchable": true },
+        { "slug": "image", "label": "Photo", "type": "image", "required": true },
+        { "slug": "alt", "label": "Alt text (describes the photo for people who cannot see it)", "type": "text" },
+        { "slug": "place", "label": "Where it was taken", "type": "string", "searchable": true },
+        { "slug": "taken_on", "label": "When it was taken", "type": "datetime" },
+        { "slug": "camera", "label": "Camera or lens", "type": "string" },
+        { "slug": "settings", "label": "Settings (focal length, aperture, shutter, ISO)", "type": "string" },
+        { "slug": "latitude", "label": "Latitude", "type": "number" },
+        { "slug": "longitude", "label": "Longitude", "type": "number" },
+        { "slug": "placeholder_colour", "label": "Loading colour", "type": "string" },
+        { "slug": "legacy_id", "label": "Old short address (redirects to this photo)", "type": "string", "indexed": true },
+        { "slug": "sanity_asset_id", "label": "Sanity file id", "type": "string" }
+      ]
+    },
+    {
+      "slug": "countries",
+      "label": "Countries",
+      "labelSingular": "Country",
+      "routable": false,
+      "supports": ["drafts"],
+      "sortOrder": 3,
+      "fields": [
+        { "slug": "name", "label": "Name", "type": "string", "required": true, "searchable": true },
+        { "slug": "country_code", "label": "Two-letter country code", "type": "string" },
+        { "slug": "description", "label": "Description", "type": "text" }
+      ]
+    },
+    {
+      "slug": "leftovers",
+      "label": "Leftovers from Sanity",
+      "labelSingular": "Leftover",
+      "description": "Documents moved from Sanity that the site does not show. Safe to delete once checked.",
+      "routable": false,
+      "hidden": true,
+      "supports": ["drafts"],
+      "sortOrder": 9,
+      "fields": [
+        { "slug": "title", "label": "Title", "type": "string", "required": true },
+        { "slug": "kind", "label": "Sanity type", "type": "string" },
+        { "slug": "image", "label": "Image", "type": "image" },
+        { "slug": "data", "label": "Original document", "type": "json" }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "slug": "post_countries",
+      "parentCollection": "posts",
+      "childCollection": "countries",
+      "parentLabel": "Stories",
+      "parentLabelSingular": "Story",
+      "childLabel": "Countries",
+      "childLabelSingular": "Country"
+    }
+  ]
+}
