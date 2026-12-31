@@ -1,5 +1,6 @@
 export { default as DateTime } from './DateTime.astro';
 export { default as StoryCard } from './StoryCard.astro';
+export { default as StoryRow } from './StoryRow.astro';
 export { default as Logo } from './Logo.astro';
 export { default as PortableText } from './PortableText.astro';
 export { default as SanityImage } from './SanityImage.astro';

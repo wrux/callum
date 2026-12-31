@@ -1,7 +1,6 @@
 ---
 import { SEO } from 'astro-seo';
 import Logo from '~/components/Logo.astro';
-import { SITE_TAGLINE } from '~/consts';
 
 import '../styles/global.css';
 
@@ -27,6 +26,7 @@ const thisYear = new Date().getFullYear();
 const isArticlePage = Astro.url.pathname.startsWith('/article/');
 const footerLinks = [
   { label: 'Stories', href: '/#stories' },
+  { label: 'Photos', href: '/photos' },
   { label: 'Instagram', href: 'https://instagram.com/wrux', external: true },
   { label: 'GitHub', href: 'https://github.com/wrux', external: true },
   {
@@ -94,7 +94,22 @@ const footerLinks = [
       <a class="site-home" href="/" aria-label="callum.co.uk home">
         <Logo />
       </a>
-      <p class="site-tagline t-display">{SITE_TAGLINE}</p>
+      <nav class="site-nav" aria-label="Main">
+        <a class="site-nav-link t-display boil-on-hover" href="/#stories">
+          Stories
+        </a>
+        <a class="site-nav-link t-display boil-on-hover" href="/photos">
+          Photos
+        </a>
+        <a
+          class="site-nav-link t-display boil-on-hover"
+          href="https://wrux.com"
+          target="_blank"
+          rel="noreferrer"
+        >
+          wrux.com<span class="icon site-nav-icon" aria-hidden="true">↗</span>
+        </a>
+      </nav>
     </header>
 
     <main class="site-main">
@@ -239,7 +254,7 @@ const footerLinks = [
     flex: 1 1 auto;
   }
 
-  /* Header: the face (which links home) and the tagline. Nothing else. */
+  /* Header: the face (which links home) and the nav. */
   .site-header {
     display: flex;
     align-items: center;
@@ -260,9 +275,36 @@ const footerLinks = [
     transform: rotate(-10deg) scale(1.08);
   }
 
-  .site-tagline {
-    font-size: clamp(1.125rem, 0.9rem + 1vw, 1.75rem);
-    text-align: right;
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 clamp(1rem, 0.5rem + 2vw, 2.25rem);
+  }
+
+  .site-nav-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.15em;
+    padding-block: 0.625rem;
+    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
+    text-decoration: none;
+    transition:
+      color 200ms ease,
+      transform 320ms var(--ease-spring);
+  }
+
+  .site-nav-icon {
+    font-size: 0.8em;
+  }
+
+  .site-nav-link:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+    transform: rotate(-3deg);
+  }
+
+  .site-nav-link:nth-child(even):is(:hover, :focus-visible) {
+    transform: rotate(3deg);
   }
 
   /* Reading progress along the top edge (article pages only). */

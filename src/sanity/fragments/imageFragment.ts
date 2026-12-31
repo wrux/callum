@@ -6,7 +6,10 @@ export const imageFragment = (attr: string, opts?: { as: string }) => `
       "alt": altText,
       metadata {
         lqip,
-        dimensions
+        dimensions,
+        exif,
+        location,
+        "background": palette.dominant.background
       },
     },
   }

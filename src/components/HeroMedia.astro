@@ -6,106 +6,71 @@ export interface Props {
   alt: string;
   caption?: string;
   image?: any;
-  position?: string;
 }
 
-const { alt, caption, image, position = '50% 50%' } = Astro.props;
+const { alt, caption, image } = Astro.props;
 
 const imageBuilder = createImageUrlBuilder(sanityClient)
-  .fit('crop')
+  .fit('max')
   .format('webp');
-const desktopWidths = [1280, 1600, 1920, 2400];
-const tabletWidths = [768, 1024, 1280, 1536];
-const mobileWidths = [480, 640, 828, 960];
-// Keep these in step with the aspect ratios in the styles below.
-const desktopAspect = 21 / 9;
-const tabletAspect = 3 / 2;
-const mobileAspect = 4 / 5;
-const heightForAspect = (width: number, aspectRatio: number) =>
-  Math.round(width / aspectRatio);
-const srcSetForAspect = (widths: number[], aspectRatio: number) =>
-  image &&
-  widths
-    .map((width) => {
-      const url = imageBuilder
-        .image(image)
-        .width(width)
-        .height(heightForAspect(width, aspectRatio))
-        .quality(78)
-        .url();
 
-      return `${url} ${width}w`;
-    })
-    .join(', ');
+const dimensions = image?.asset?.metadata?.dimensions;
+const width: number = dimensions?.width ?? 1600;
+const height: number = dimensions?.height ?? 1067;
+const ratio = width / height;
+const background: string =
+  image?.asset?.metadata?.background ?? 'var(--color-raise)';
 
-const src =
-  image &&
-  imageBuilder
-    .image(image)
-    .width(1600)
-    .height(heightForAspect(1600, desktopAspect))
-    .quality(78)
-    .url();
-const mobileSrcSet = srcSetForAspect(mobileWidths, mobileAspect);
-const tabletSrcSet = srcSetForAspect(tabletWidths, tabletAspect);
-const desktopSrcSet = srcSetForAspect(desktopWidths, desktopAspect);
+const sized = (size: number) =>
+  imageBuilder.image(image).width(size).quality(78).url();
+const widths = [640, 960, 1280, 1600, 2000, 2400].filter(
+  (size) => size <= width,
+);
+const srcset = (widths.length > 0 ? widths : [width])
+  .map((size) => `${sized(size)} ${size}w`)
+  .join(', ');
 ---
 
 {
-  src && (
+  image && (
     <figure
-      class="hero-media article-image-frame"
-      style={`--hero-image-position: ${position};`}
+      class="hero-media"
+      style={`--ratio: ${ratio.toFixed(4)}; --photo-bg: ${background};`}
     >
-      <picture>
-        <source
-          media="(max-width: 767px)"
-          srcset={mobileSrcSet}
-          sizes="100vw"
-        />
-        <source
-          media="(max-width: 1023px)"
-          srcset={tabletSrcSet}
-          sizes="100vw"
-        />
-        <img
-          class="hero-media-image"
-          src={src}
-          srcset={desktopSrcSet}
-          sizes="(max-width: 1456px) 100vw, 1360px"
-          alt={alt}
-          width="1600"
-          height={heightForAspect(1600, desktopAspect)}
-          decoding="async"
-          fetchpriority="high"
-          loading="eager"
-        />
-      </picture>
+      <img
+        class="hero-media-image"
+        src={sized(Math.min(1600, width))}
+        srcset={srcset}
+        sizes="(max-width: 1327px) calc(100vw - 2rem), 80rem"
+        alt={alt}
+        width={width}
+        height={height}
+        decoding="async"
+        fetchpriority="high"
+        loading="eager"
+      />
       {caption && <figcaption class="u-visually-hidden">{caption}</figcaption>}
     </figure>
   )
 }
 
 <style is:global>
+  /* The lead photo is shown whole, never cropped. It fills the width unless
+     that would make it taller than the window, in which case it narrows. Its
+     box is sized from the photo's known shape, so nothing jumps on load. */
   .hero-media {
-    aspect-ratio: 4 / 5;
+    --max-height: min(84vh, 62rem);
 
-    @media (width >= 48rem) {
-      aspect-ratio: 3 / 2;
-    }
-
-    @media (width >= 64rem) {
-      aspect-ratio: 21 / 9;
-    }
-  }
-
-  .hero-media picture,
-  .hero-media-image {
-    height: 100%;
+    display: grid;
+    margin: 0;
+    place-items: center;
   }
 
   .hero-media-image {
-    object-fit: cover;
-    object-position: var(--hero-image-position, 50% 50%);
+    width: min(100%, calc(var(--max-height) * var(--ratio)));
+    height: auto;
+    aspect-ratio: var(--ratio);
+    border-radius: var(--radius);
+    background: var(--photo-bg);
   }
 </style>

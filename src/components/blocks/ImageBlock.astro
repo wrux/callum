@@ -2,6 +2,7 @@
 import SanityPicture from 'astro-sanity-picture';
 import Section from '../Section.astro';
 import { imageBuilder } from '~/sanity/image';
+import { photoIdFromAsset } from '~/sanity/queries';
 import ImageCaptionButton from './ImageCaptionButton.astro';
 
 const { caption, image } = Astro.props.node;
@@ -9,7 +10,11 @@ const { caption, image } = Astro.props.node;
 
 <Section data-block="image" width="article">
   <figure class="photo-single">
-    <div class="article-image-frame">
+    <a
+      class="article-image-frame photo-link"
+      href={`/photos/${photoIdFromAsset(image.asset._id)}`}
+      aria-label={`View photo${caption ? `: ${caption}` : ''}`}
+    >
       <SanityPicture
         src={image}
         imageUrlBuilder={imageBuilder}
@@ -26,7 +31,7 @@ const { caption, image } = Astro.props.node;
           loading: 'lazy',
         }}
       />
-    </div>
+    </a>
     <ImageCaptionButton caption={caption} />
   </figure>
 </Section>

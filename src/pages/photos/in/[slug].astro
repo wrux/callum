@@ -1,0 +1,139 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { imageBuilder } from '~/sanity/image';
+import { getPhotoTrips, type Photo, type PhotoTrip } from '~/sanity/queries';
+
+export async function getStaticPaths() {
+  const trips = await getPhotoTrips();
+
+  return trips.map((trip) => ({
+    params: { slug: trip.story.slug },
+    props: { trip },
+  }));
+}
+
+export type Props = {
+  trip: PhotoTrip;
+};
+
+const { trip } = Astro.props as Props;
+const { photos, story } = trip;
+
+// Thumbnails are requested by height so every row costs about the same.
+const thumb = (photo: Photo, height: number) =>
+  imageBuilder
+    .image(photo.image)
+    .height(height)
+    .width(Math.round(height * photo.ratio))
+    .quality(70)
+    .url();
+---
+
+<BaseLayout
+  meta={{
+    title: `Photos from ${story.title} | callum.co.uk`,
+    description: `${photos.length} photographs from the story "${story.title}".`,
+    image: imageBuilder.image(photos[0].image).width(1600).height(900).url(),
+  }}
+>
+  <div class="u-container trip-page">
+    <header class="trip-header">
+      <a class="trip-back t-small" href="/photos">
+        <span class="icon" aria-hidden="true">←</span> All trips
+      </a>
+      <h1 class="trip-title t-display">{story.title}</h1>
+      <p class="t-text-md u-text-body">
+        {
+          [story.countries.join(', '), story.year, `${photos.length} photos`]
+            .filter(Boolean)
+            .join(' · ')
+        }.{' '}
+        <a class="link" href={`/article/${story.slug}`}>Read the story</a>
+      </p>
+    </header>
+
+    <div class="photo-rows trip-grid">
+      {
+        photos.map((photo, index) => (
+          <a
+            class="photo-rows-item trip-item"
+            href={`/photos/${photo.id}`}
+            style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
+            aria-label={photo.title}
+          >
+            <span class="article-image-frame">
+              <img
+                src={thumb(photo, 360)}
+                srcset={`${thumb(photo, 360)} 1x, ${thumb(photo, 720)} 2x`}
+                alt={photo.alt}
+                width={Math.round(360 * photo.ratio)}
+                height="360"
+                decoding="async"
+                loading={index < 8 ? 'eager' : 'lazy'}
+              />
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .trip-page {
+    display: grid;
+    gap: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+    padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
+  }
+
+  .trip-header {
+    display: grid;
+    gap: 1rem;
+    padding-top: clamp(1rem, 3vw, 3rem);
+  }
+
+  .trip-back {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    width: fit-content;
+    min-height: 2.75rem;
+    text-decoration: none;
+    transition: color 200ms ease;
+  }
+
+  .trip-back:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+  }
+
+  .trip-title {
+    max-width: 14em;
+    font-size: clamp(2.5rem, 1.25rem + 6vw, 6.5rem);
+    line-height: 0.92;
+  }
+
+  .trip-grid {
+    --row-height: clamp(8rem, 5.5rem + 9vw, 15rem);
+
+    gap: clamp(0.5rem, 0.3rem + 0.6vw, 0.875rem);
+  }
+
+  .trip-item .article-image-frame {
+    display: block;
+    border-radius: clamp(0.5rem, 0.4rem + 0.4vw, 0.875rem);
+    background-color: var(--photo-bg);
+    transition: transform 420ms var(--ease-spring);
+  }
+
+  .trip-item:is(:hover, :focus-visible) {
+    z-index: 1;
+  }
+
+  .trip-item:is(:hover, :focus-visible) .article-image-frame {
+    transform: rotate(-1.5deg) scale(1.05);
+  }
+
+  .trip-item:nth-child(even):is(:hover, :focus-visible) .article-image-frame {
+    transform: rotate(1.5deg) scale(1.05);
+  }
+</style>

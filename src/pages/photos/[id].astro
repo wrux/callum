@@ -1,0 +1,261 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { imageBuilder } from '~/sanity/image';
+import { getPhotos, type Photo } from '~/sanity/queries';
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+
+  return photos.map((photo, index) => ({
+    params: { id: photo.id },
+    props: {
+      photo,
+      previous: photos[index - 1],
+      next: photos[index + 1],
+      position: index + 1,
+      total: photos.length,
+    },
+  }));
+}
+
+export type Props = {
+  next?: Photo;
+  photo: Photo;
+  position: number;
+  previous?: Photo;
+  total: number;
+};
+
+const { next, photo, position, previous, total } = Astro.props as Props;
+
+const sized = (width: number) =>
+  imageBuilder.image(photo.image).width(width).quality(80).url();
+const widths = [640, 960, 1280, 1600, 2000].filter(
+  (width) => width <= photo.width,
+);
+const srcset = (widths.length > 0 ? widths : [photo.width])
+  .map((width) => `${sized(width)} ${width}w`)
+  .join(', ');
+
+const takenOn = photo.takenOn
+  ? new Date(photo.takenOn).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  : undefined;
+const where = photo.place || photo.story.countries.join(', ') || undefined;
+const mapUrl = photo.location
+  ? `https://www.openstreetmap.org/?mlat=${photo.location.lat}&mlon=${photo.location.lng}#map=13/${photo.location.lat}/${photo.location.lng}`
+  : undefined;
+
+const details = [
+  { label: 'Where', value: where },
+  { label: 'Taken', value: takenOn },
+  { label: 'Camera', value: photo.camera },
+  { label: 'Settings', value: photo.settings },
+  { label: 'Size', value: `${photo.width} × ${photo.height}` },
+].filter((detail) => detail.value);
+---
+
+<BaseLayout
+  meta={{
+    title: `${photo.title} | Photos | callum.co.uk`,
+    description: `${photo.title}. A photograph from the story "${photo.story.title}".`,
+    image: imageBuilder.image(photo.image).width(1600).height(900).url(),
+  }}
+>
+  <article class="u-container photo-page">
+    <figure
+      class="photo-page-figure"
+      style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
+    >
+      <img
+        class="photo-page-image"
+        src={sized(Math.min(1280, photo.width))}
+        srcset={srcset}
+        sizes="(max-width: 1023px) calc(100vw - 2rem), 56rem"
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        decoding="async"
+        fetchpriority="high"
+      />
+    </figure>
+
+    <div class="photo-page-info">
+      <div class="photo-page-heading">
+        <h1 class="photo-page-title t-display">{photo.title}</h1>
+        <p class="t-text-md u-text-body">
+          From the story{' '}
+          <a class="link" href={`/article/${photo.story.slug}`}>
+            {photo.story.title}
+          </a>
+        </p>
+      </div>
+
+      <dl class="photo-page-details">
+        {
+          details.map((detail) => (
+            <div>
+              <dt>{detail.label}</dt>
+              <dd>{detail.value}</dd>
+            </div>
+          ))
+        }
+        {
+          mapUrl && (
+            <div>
+              <dt>Map</dt>
+              <dd>
+                <a class="link" href={mapUrl} target="_blank" rel="noreferrer">
+                  See where it was taken
+                </a>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+
+      <nav class="photo-page-nav" aria-label="More photos">
+        <div class="photo-page-steps">
+          {
+            previous ? (
+              <a
+                class="photo-page-step t-display boil-on-hover"
+                href={`/photos/${previous.id}`}
+                aria-label={`Previous photo: ${previous.title}`}
+              >
+                <span class="icon" aria-hidden="true">
+                  ←
+                </span>{' '}
+                Previous
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next && (
+              <a
+                class="photo-page-step t-display boil-on-hover"
+                href={`/photos/${next.id}`}
+                aria-label={`Next photo: ${next.title}`}
+              >
+                Next{' '}
+                <span class="icon" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            )
+          }
+        </div>
+        <a class="link t-small" href={`/photos/in/${photo.story.slug}`}>
+          Photo {position} of {total}. See all from this trip
+        </a>
+      </nav>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  /* Wide screens: the photo on the left, everything about it in a column on
+     the right that stays in view. Narrow screens: stacked. */
+  .photo-page {
+    display: grid;
+    gap: clamp(1.75rem, 1rem + 3vw, 4rem);
+    padding-block: clamp(0.5rem, 2vw, 1.5rem) clamp(4rem, 1.5rem + 9vw, 8rem);
+
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+      align-items: start;
+    }
+  }
+
+  /* The photo is never cropped: it fits the column's width, or the height of
+     the window, whichever runs out first. Its box is sized from the photo's
+     known shape, not from the file, so the page doesn't jump when it loads. */
+  .photo-page-figure {
+    --max-height: min(84vh, 62rem);
+
+    display: grid;
+    margin: 0;
+    place-items: center;
+  }
+
+  .photo-page-image {
+    width: min(100%, calc(var(--max-height) * var(--ratio)));
+    height: auto;
+    aspect-ratio: var(--ratio);
+    border-radius: var(--radius);
+    background: var(--photo-bg);
+  }
+
+  .photo-page-info {
+    display: grid;
+    gap: 2rem;
+
+    @media (width >= 64rem) {
+      position: sticky;
+      top: 2rem;
+    }
+  }
+
+  .photo-page-heading {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .photo-page-title {
+    font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem);
+    line-height: 1;
+  }
+
+  .photo-page-details {
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .photo-page-details > div {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .photo-page-details dt {
+    color: var(--color-soft);
+  }
+
+  .photo-page-details dd {
+    margin: 0;
+  }
+
+  .photo-page-nav {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .photo-page-steps {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .photo-page-step {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35em;
+    min-height: 2.75rem;
+    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    text-decoration: none;
+    transition: color 200ms ease;
+  }
+
+  .photo-page-step:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+  }
+</style>

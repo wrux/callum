@@ -31,13 +31,6 @@ export type Props = {
 };
 
 const { next, post } = Astro.props as Props;
-const heroImageHotspot = post.mainImage?.hotspot as
-  | { x?: number; y?: number }
-  | undefined;
-const heroImagePosition =
-  heroImageHotspot?.x != null && heroImageHotspot?.y != null
-    ? `${heroImageHotspot.x * 100}% ${heroImageHotspot.y * 100}%`
-    : '50% 50%';
 const heroImageAlt = post.mainImage?.asset.alt || post.title || '';
 const hasReadingTime =
   typeof post.readingTime === 'number' && post.readingTime > 0;
@@ -161,7 +154,6 @@ const showTableOfContents = tableOfContentsTree.length > 1;
       image={post.mainImage}
       alt={heroImageAlt}
       caption={post.mainImage?.alt}
-      position={heroImagePosition}
     />
 
     {

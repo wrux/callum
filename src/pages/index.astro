@@ -1,10 +1,25 @@
 ---
 import StoryCard from '~/components/StoryCard.astro';
-import { SITE_TAGLINE } from '~/consts';
+import StoryRow from '~/components/StoryRow.astro';
+import SanityPicture from 'astro-sanity-picture';
+import { SITE_SUMMARY, SITE_TAGLINE } from '~/consts';
+import { imageBuilder } from '~/sanity/image';
 import { getLatestPosts } from '~/sanity/queries';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
 const posts = await getLatestPosts();
+// The newest story leads, the next three get cards, the rest are listed.
+const [latest, ...others] = posts;
+const cards = others.slice(0, 3);
+const older = others.slice(3);
+
+const latestHotspot = latest?.mainImage?.hotspot as
+  | { x?: number; y?: number }
+  | undefined;
+const latestPosition =
+  latestHotspot?.x != null && latestHotspot?.y != null
+    ? `${latestHotspot.x * 100}% ${latestHotspot.y * 100}%`
+    : '50% 35%';
 ---
 
 <BaseLayout
@@ -16,21 +31,74 @@ const posts = await getLatestPosts();
   }}
 >
   <div class="u-container">
-    <h1 class="u-visually-hidden">{SITE_TAGLINE}</h1>
+    <section class="home-hero">
+      <div class="home-hero-intro">
+        <h1 class="home-hero-title t-display">{SITE_TAGLINE}</h1>
+        <p class="home-hero-summary">{SITE_SUMMARY}</p>
+      </div>
+      {
+        latest && (
+          <a
+            class="home-hero-latest boil-on-hover"
+            href={`/article/${latest.slug}`}
+          >
+            <span
+              class="home-hero-photo article-image-frame"
+              style={`--image-position: ${latestPosition};`}
+            >
+              <SanityPicture
+                src={latest.mainImage}
+                imageUrlBuilder={imageBuilder}
+                sizes="(max-width: 959px) calc(100vw - 2rem), 40rem"
+                widths={[480, 640, 800, 960, 1280]}
+                sources={[{ options: { quality: 76 } }]}
+                img={{
+                  alt: '',
+                  class: 'home-hero-image',
+                  decoding: 'async',
+                  fetchpriority: 'high',
+                  loading: 'eager',
+                }}
+              />
+            </span>
+            <span class="t-small">The latest story</span>
+            <span class="home-hero-latest-title t-display">{latest.title}</span>
+            {latest.excerpt && (
+              <span class="home-hero-latest-excerpt">{latest.excerpt}</span>
+            )}
+          </a>
+        )
+      }
+    </section>
 
     {
-      posts.length > 0 && (
+      cards.length > 0 && (
         <section
           class="home-stories"
           id="stories"
           aria-labelledby="stories-title"
         >
           <h2 class="u-visually-hidden" id="stories-title">
-            Stories
+            Recent stories
           </h2>
-          <div class="home-stories-grid">
-            {posts.map((post, index) => (
-              <StoryCard {...post} feature={index === 0} lazy={index > 2} />
+          <div class="home-stories-cards">
+            {cards.map((post) => (
+              <StoryCard {...post} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      older.length > 0 && (
+        <section class="home-older" aria-labelledby="older-title">
+          <h2 class="t-h2 home-older-title" id="older-title">
+            Older stories
+          </h2>
+          <div class="home-older-list">
+            {older.map((post) => (
+              <StoryRow {...post} />
             ))}
           </div>
         </section>
@@ -40,21 +108,105 @@ const posts = await getLatestPosts();
 </BaseLayout>
 
 <style>
+  .home-hero {
+    display: grid;
+    gap: 3rem clamp(2rem, 5vw, 5rem);
+    align-items: center;
+    padding-block: clamp(1rem, 3vw, 3rem) clamp(3.5rem, 2rem + 6vw, 7rem);
+
+    @media (width >= 60rem) {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    }
+  }
+
+  .home-hero-intro {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .home-hero-title {
+    max-width: 7em;
+    font-size: clamp(3rem, 1.5rem + 7.5vw, 7.5rem);
+    line-height: 0.9;
+  }
+
+  .home-hero-summary {
+    max-width: 28em;
+    color: var(--color-soft);
+    font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
+    line-height: 1.5;
+  }
+
+  .home-hero-latest {
+    display: grid;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .home-hero-photo {
+    display: block;
+    aspect-ratio: 5 / 4;
+    margin-bottom: 0.75rem;
+    transform: rotate(2deg);
+    transition: transform 520ms var(--ease-spring);
+  }
+
+  .home-hero-photo :global(picture),
+  .home-hero-photo :global(.home-hero-image) {
+    height: 100%;
+  }
+
+  .home-hero-photo :global(.home-hero-image) {
+    object-fit: cover;
+    object-position: var(--image-position, 50% 35%);
+  }
+
+  .home-hero-latest:is(:hover, :focus-visible) .home-hero-photo {
+    transform: rotate(0deg) scale(1.02);
+  }
+
+  .home-hero-latest-title {
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 3rem);
+    transition: color 200ms ease;
+  }
+
+  .home-hero-latest:is(:hover, :focus-visible) .home-hero-latest-title {
+    color: var(--color-pop);
+  }
+
+  .home-hero-latest-excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-body);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   .home-stories {
-    padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
+    padding-bottom: clamp(3.5rem, 2rem + 6vw, 7rem);
     scroll-margin-top: 2rem;
   }
 
-  .home-stories-grid {
+  .home-stories-cards {
     display: grid;
-    gap: clamp(3rem, 2rem + 3vw, 5rem) clamp(1.5rem, 1rem + 2.5vw, 3rem);
+    gap: clamp(3rem, 2rem + 3vw, 4rem) clamp(1.5rem, 1rem + 2.5vw, 3rem);
 
-    @media (width >= 48rem) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (width >= 80rem) {
+    @media (width >= 52rem) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+
+  .home-older {
+    padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
+  }
+
+  .home-older-title {
+    padding-bottom: clamp(1rem, 0.75rem + 1vw, 1.75rem);
+  }
+
+  .home-older-list {
+    border-bottom: 1px solid var(--color-rule);
   }
 </style>

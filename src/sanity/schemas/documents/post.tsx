@@ -1,5 +1,6 @@
 import { NewspaperClipping } from '@phosphor-icons/react';
 import { defineField, defineType } from 'sanity';
+import { photoFields, photoOptions } from '../objects/photoFields';
 
 const schema = defineType({
   name: 'post',
@@ -27,9 +28,8 @@ const schema = defineType({
       name: 'mainImage',
       type: 'image',
       title: 'Main Image',
-      options: {
-        hotspot: true,
-      },
+      options: photoOptions,
+      fields: photoFields,
       validation: (rule) => rule.required(),
     }),
     defineField({

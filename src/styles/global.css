@@ -294,6 +294,16 @@
     aspect-ratio: var(--ratio);
   }
 
+  /* Photos in a story link to their page in the catalogue. */
+  .photo-link {
+    display: block;
+    transition: transform 420ms var(--ease-spring);
+  }
+
+  .photo-link:is(:hover, :focus-visible) {
+    transform: scale(1.015);
+  }
+
   .photo-rows-item :is(picture, img) {
     width: 100%;
     height: 100%;

@@ -1,5 +1,6 @@
 import { Image, SquaresFour } from '@phosphor-icons/react';
 import { defineField, defineType } from 'sanity';
+import { photoFields, photoOptions } from '../objects/photoFields';
 
 const schema = defineType({
   type: 'object',
@@ -21,6 +22,8 @@ const schema = defineType({
               title: 'Image',
               name: 'image',
               type: 'image',
+              options: photoOptions,
+              fields: photoFields,
               validation: (rule) => rule.required(),
             }),
             defineField({

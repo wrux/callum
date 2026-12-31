@@ -3,15 +3,12 @@ import SanityPicture from 'astro-sanity-picture';
 import { imageBuilder } from '~/sanity/image';
 
 export type Props = ArticleTeaser & {
-  /** The lead card runs full width with a wider photo. */
-  feature?: boolean;
   lazy?: boolean;
 };
 
 const {
   countries,
   excerpt,
-  feature = false,
   lazy = true,
   mainImage,
   publishedAt,
@@ -32,10 +29,7 @@ const position =
     : '50% 35%';
 ---
 
-<a
-  class:list={['story-card boil-on-hover', feature && 'story-card-feature']}
-  href={`/article/${slug}`}
->
+<a class="story-card boil-on-hover" href={`/article/${slug}`}>
   <span
     class="story-card-photo article-image-frame"
     style={`--image-position: ${position};`}
@@ -45,20 +39,13 @@ const position =
         <SanityPicture
           src={mainImage}
           imageUrlBuilder={imageBuilder}
-          sizes={
-            feature
-              ? '(max-width: 767px) calc(100vw - 2rem), 80rem'
-              : '(max-width: 767px) calc(100vw - 2rem), (max-width: 1279px) 50vw, 26rem'
-          }
-          widths={
-            feature ? [640, 960, 1280, 1600, 1920] : [320, 480, 640, 800, 960]
-          }
+          sizes="(max-width: 831px) calc(100vw - 2rem), 26rem"
+          widths={[320, 480, 640, 800, 960]}
           sources={[{ options: { quality: 74 } }]}
           img={{
             alt: '',
             class: 'story-card-image',
             decoding: 'async',
-            fetchpriority: feature ? 'high' : 'auto',
             loading: lazy ? 'lazy' : 'eager',
           }}
         />
@@ -66,9 +53,8 @@ const position =
     }
   </span>
   <span class="story-card-body">
-    {feature && <span class="t-small">The latest story</span>}
     <span class="story-card-title t-display">{title}</span>
-    {feature && excerpt && <span class="story-card-excerpt">{excerpt}</span>}
+    {excerpt && <span class="story-card-excerpt">{excerpt}</span>}
     {details && <span class="story-card-details t-small">{details}</span>}
   </span>
 </a>
@@ -130,37 +116,13 @@ const position =
     color: var(--color-pop);
   }
 
-  .story-card-feature {
-    --tilt: -0.8deg;
-
-    grid-column: 1 / -1;
-  }
-
-  .story-card-feature .story-card-photo {
-    aspect-ratio: 4 / 3;
-
-    @media (width >= 48rem) {
-      aspect-ratio: 21 / 9;
-    }
-  }
-
-  .story-card-feature {
-    gap: 1.5rem;
-  }
-
-  .story-card-feature .story-card-body {
-    gap: 0.625rem;
-  }
-
-  .story-card-feature .story-card-title {
-    font-size: clamp(2.75rem, 1.5rem + 6.5vw, 7.5rem);
-    line-height: 0.92;
-  }
-
   .story-card-excerpt {
-    max-width: 38em;
+    display: -webkit-box;
+    overflow: hidden;
     color: var(--color-body);
-    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
-    line-height: 1.45;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 </style>
