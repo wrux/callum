@@ -36,10 +36,17 @@ const FILES = join(OUT, 'files');
 const CONCURRENCY = 6;
 
 async function query(groq) {
-  const res = await fetch(`${API}?query=${encodeURIComponent(groq)}`);
-  if (!res.ok)
-    throw new Error(`Sanity query failed: ${res.status} ${await res.text()}`);
-  return (await res.json()).result;
+  // The connection to Sanity drops now and then on this network, so try a few times.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(`${API}?query=${encodeURIComponent(groq)}`);
+      if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+      return (await res.json()).result;
+    } catch (error) {
+      if (attempt === 5) throw new Error(`Sanity query failed: ${error.message}`);
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
+    }
+  }
 }
 
 const sha1 = (bytes) => createHash('sha1').update(bytes).digest('hex');
@@ -71,7 +78,7 @@ async function download(asset) {
       manifest[asset._id] = { original, size: bytes.length };
       return 'downloaded';
     } catch (error) {
-      if (attempt === 4) throw new Error(`${asset._id}: ${error.message}`);
+      if (attempt === 8) throw new Error(`${asset._id}: ${error.message}`);
       await new Promise((r) => setTimeout(r, 1000 * attempt));
     }
   }

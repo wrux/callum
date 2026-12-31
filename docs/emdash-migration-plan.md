@@ -353,11 +353,16 @@ A full rehearsal ran on this machine on the `emdash-migration` branch: export, r
 - **Untitled photos** (51 of them) get an address from their story and a number, such as `/photos/chernobyl-3`. A caption or an approved sheet row gives a better one.
 - `@astrojs/cloudflare` is pinned to version 14, as on manhole. Version 15 wants a different config file.
 
+**Second run, with the originals (31 December 2026)**
+
+Signed in with the account that owns the project, the export fetched all 250 untouched originals (682 MB on disk), each matching Sanity's checksum. A fresh local site was loaded from them and every check passed, including "250 files that are untouched Sanity originals". The build made 516 pages and 1,310 files in `_astro` (233 MB) in one minute from cold; no file is over 20 MB. So the size worry is settled: the originals cost no more than the copies did, because every photo is resized to the same three widths either way.
+
+Only the `staging` dataset matters. `production` is an old copy (14 stories, 188 images, last edited February 2022) and is not moved.
+
 **Still to prove**
 
 - The Cloudflare build from Git reading the live database and fetching originals (decision 2), and whether its build cache keeps the resized photos.
 - A site import keeping the photo ids consistent between stories and photo entries.
-- How many files and how large a deploy is with the real originals.
 
 ## 10. Rough sizes
 
