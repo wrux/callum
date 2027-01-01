@@ -7,9 +7,8 @@ import { d1, r2 } from '@emdash-cms/cloudflare';
 import emdash from 'emdash/astro';
 
 // Node's happy-eyeballs IPv6/IPv4 race (autoSelectFamily, on by default since
-// Node 20) intermittently kills connections to Sanity with ECONNRESET on this
-// network, failing builds or stalling them for 20s+ in retry backoff.
-// Goes when the pages stop reading Sanity.
+// Node 20) intermittently kills outgoing connections with ECONNRESET on some
+// networks, failing builds or stalling them for 20s+ in retry backoff.
 setDefaultAutoSelectFamily(false);
 
 const SITE = 'https://callum.co.uk';
@@ -78,12 +77,6 @@ export default defineConfig({
     // three widths and no others (see src/components/Photo.astro), which keeps
     // a build to about 750 files.
     breakpoints: [480, 960, 1920],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cdn.sanity.io',
-      },
-    ],
   },
   integrations: [
     react(),

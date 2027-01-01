@@ -2,8 +2,6 @@
 dist/
 # generated files
 .astro/
-.sanity/
-.vercel/
 
 # dependencies
 node_modules/
