@@ -416,16 +416,10 @@ const fontRun = [
     line-height: 0.8;
   }
 
-  /* On a phone it takes two lines, to leave the signpost its room. */
   .site-home-tagline {
-    max-width: 9.5em;
     color: var(--color-soft);
     font-size: clamp(0.8125rem, 0.75rem + 0.2vw, 0.9375rem);
     line-height: 1.25;
-
-    @media (width >= 30rem) {
-      max-width: none;
-    }
   }
 
   /* Scrolled, the words go and the face is left on its own. The link takes
@@ -564,6 +558,65 @@ const fontRun = [
 
   .site-header[data-compact] .site-sign::before {
     opacity: 0;
+  }
+
+  /* On a phone the header is small from the start and stays as it is when
+     you scroll: the face, the name without its tagline, and the two boards
+     without their post, all centred on one row. */
+  @media (width < 40rem) {
+    .site-header {
+      align-items: center;
+    }
+
+    .site-home {
+      font-size: 2.75rem;
+    }
+
+    .site-home-words {
+      padding-top: 0;
+    }
+
+    .site-home-name {
+      font-size: 0.64em;
+    }
+
+    .site-home-tagline {
+      display: none;
+    }
+
+    .site-sign {
+      gap: 0.3rem;
+      padding-bottom: 0;
+    }
+
+    .site-sign::before {
+      display: none;
+    }
+
+    .site-sign-board {
+      padding: 0.35rem 1rem 0.2rem;
+      font-size: 0.9375rem;
+    }
+
+    .site-sign-left {
+      margin-right: 0.9rem;
+    }
+
+    .site-sign-right {
+      margin-left: 0.9rem;
+    }
+
+    .site-header[data-compact] :is(.site-home, .site-sign) {
+      --size: 1;
+      --lift: 0;
+    }
+
+    .site-header[data-compact] .site-home-words {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      visibility: visible;
+    }
   }
 
   /* Reading progress along the top edge (article pages only). */

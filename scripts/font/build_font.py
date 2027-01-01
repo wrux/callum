@@ -686,7 +686,33 @@ def build():
             ('wght', 500, 900, 900, 'Weight'),
             ('WOBL', 0, 0, 100, 'Wobble'),
         ],
-        [],
+        # Named instances and the STAT table below are what Apple's text
+        # engine needs: without them iOS and macOS Safari draw the font at
+        # its lightest weight unless the page spells out 'wght' itself.
+        [
+            {'stylename': 'Black', 'location': {'wght': 900, 'WOBL': 0}},
+            {'stylename': 'Medium', 'location': {'wght': 500, 'WOBL': 0}},
+        ],
+    )
+    builder.setupStat(
+        [
+            {
+                'tag': 'wght',
+                'name': 'Weight',
+                'values': [
+                    {'value': 500, 'name': 'Medium'},
+                    {'value': 900, 'name': 'Black', 'flags': 0x2},
+                ],
+            },
+            {
+                'tag': 'WOBL',
+                'name': 'Wobble',
+                'values': [
+                    {'value': 0, 'name': 'Still', 'flags': 0x2},
+                    {'value': 100, 'name': 'Wobbly'},
+                ],
+            },
+        ]
     )
     phantom = [(0, 0)] * 4
     variations = {}
