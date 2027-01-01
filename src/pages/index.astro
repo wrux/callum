@@ -397,7 +397,7 @@ const home = {
   .hero-title :global(.hero-spark) {
     position: absolute;
     color: var(--color-pop);
-    animation: twinkle 1600ms steps(1, end) infinite;
+    animation: twinkle 2600ms ease-in-out infinite;
   }
 
   /* Both sit in the gap to the right of the first line, clear of the
@@ -414,7 +414,7 @@ const home = {
     top: 2.5em;
     left: 24.8em;
     font-size: 0.22em;
-    animation-delay: -800ms;
+    animation-delay: -1300ms;
   }
 
   /* On a phone the headline is centred, so the sparks are placed from its
@@ -477,7 +477,7 @@ const home = {
 
   .hero-tally-link:is(:hover, :focus-visible) {
     color: var(--color-pop);
-    animation: boil 420ms steps(1, end) infinite;
+    animation: boil 900ms ease-in-out infinite;
   }
 
   .hero-tally :global(.doodle) {
@@ -577,7 +577,7 @@ const home = {
   .hero-badge-needle {
     fill: var(--color-pop);
     transform-origin: 100px 100px;
-    animation: swing 2400ms steps(1, end) infinite;
+    animation: swing 5200ms ease-in-out infinite;
   }
 
   @keyframes turn {
@@ -586,9 +586,10 @@ const home = {
     }
   }
 
-  /* The needle hunts for north, a frame at a time. */
+  /* The needle hunts for north, swinging past it and settling back. */
   @keyframes swing {
-    0% {
+    0%,
+    100% {
       transform: rotate(32deg);
     }
 
@@ -616,7 +617,7 @@ const home = {
     color: var(--color-paper);
     font-size: clamp(1.5rem, 0.75rem + 3vw, 3.75rem);
     transform: rotate(-14deg);
-    animation: drift 2000ms steps(1, end) infinite;
+    animation: drift 3200ms ease-in-out infinite;
   }
 
   @keyframes drift {
@@ -867,7 +868,7 @@ const home = {
     margin: 0 -0.12em 0.42em 0;
     color: var(--color-pop);
     font-size: 0.55em;
-    animation: twinkle 2400ms steps(1, end) infinite;
+    animation: twinkle 3600ms ease-in-out infinite;
   }
 
   .log-title {

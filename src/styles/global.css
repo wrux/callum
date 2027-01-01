@@ -142,22 +142,24 @@
   }
 }
 
-/* The display font's wobble axis, stepped like stop-motion so the letters
-   "boil" the way hand-drawn animation does. */
+/* The display font's wobble axis, eased back and forth between uneven
+   amounts so the letters jiggle the way hand-drawn animation does. It ends
+   where it starts, so the loop has no jump in it. */
 @keyframes boil {
-  0% {
+  0%,
+  100% {
     font-variation-settings: 'WOBL' 0;
   }
 
-  33% {
+  25% {
     font-variation-settings: 'WOBL' 70;
   }
 
-  66% {
+  50% {
     font-variation-settings: 'WOBL' 25;
   }
 
-  100% {
+  75% {
     font-variation-settings: 'WOBL' 100;
   }
 }
@@ -239,7 +241,7 @@
   /* Letters boil while their link is hovered or focused. */
   .boil-on-hover:is(:hover, :focus-visible) .t-display,
   .t-display.boil-on-hover:is(:hover, :focus-visible) {
-    animation: boil 420ms steps(1, end) infinite;
+    animation: boil 900ms ease-in-out infinite;
   }
 
   .btn {
@@ -262,7 +264,7 @@
 
   .btn:is(:hover, :focus-visible) {
     transform: scale(1.05);
-    animation: boil 420ms steps(1, end) infinite;
+    animation: boil 900ms ease-in-out infinite;
   }
 
   /* Arrows and other pictograms are glyphs in the display font, so they
