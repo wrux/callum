@@ -4,47 +4,46 @@ import Photo from './Photo.astro';
 
 export type Props = { story: Story };
 
-const { countries, image, slug, title, year } = Astro.props.story;
+const { countries, image, slug, title } = Astro.props.story;
 
 const where = countries.map((country) => country.name).join(', ');
-const details = [where, year].filter(Boolean).join(' · ');
 ---
 
 <a class="story-row boil-on-hover" href={`/article/${slug}`}>
   <span class="story-row-photo article-image-frame" aria-hidden="true">
-    <Photo class="story-row-image" image={image} sizes="7rem" />
+    <Photo class="story-row-image" image={image} sizes="5rem" />
   </span>
   <span class="story-row-body">
     <span class="story-row-title t-display">{title}</span>
-    {details && <span class="t-small">{details}</span>}
+    {where && <span class="t-small">{where}</span>}
   </span>
-  <span class="icon story-row-arrow" aria-hidden="true">→</span>
 </a>
 
 <style is:global>
+  /* A small entry in the log of earlier stories: a thumbnail and a title. */
   .story-row {
     display: flex;
     align-items: center;
-    gap: clamp(1rem, 0.5rem + 2vw, 2rem);
-    padding-block: clamp(0.875rem, 0.6rem + 1vw, 1.375rem);
-    border-top: 1px solid var(--color-rule);
+    gap: 1rem;
+    min-height: 100%;
+    padding-block: 0.625rem;
     text-decoration: none;
   }
 
   .story-row-photo {
     flex: none;
-    width: clamp(4.5rem, 3.5rem + 4vw, 7rem);
-    aspect-ratio: 4 / 3;
+    width: clamp(4rem, 3.5rem + 1.5vw, 5rem);
+    aspect-ratio: 1;
     border-radius: 0.75rem;
-    transform: rotate(var(--tilt, -2deg));
+    transform: rotate(var(--tilt, -3deg));
     transition: transform 420ms var(--ease-spring);
   }
 
-  .story-row:nth-child(even) {
-    --tilt: 2deg;
+  li:nth-child(even) > .story-row {
+    --tilt: 3deg;
   }
 
-  .story-row-photo img {
+  .story-row-photo :is(picture, img) {
     height: 100%;
     object-fit: cover;
   }
@@ -57,37 +56,17 @@ const details = [where, year].filter(Boolean).join(' · ');
   }
 
   .story-row-title {
-    font-size: clamp(1.375rem, 1.1rem + 1.4vw, 2.25rem);
+    font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+    line-height: 1.02;
+    text-wrap: pretty;
     transition: color 200ms ease;
-  }
-
-  .story-row-arrow {
-    flex: none;
-    font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
-    opacity: 0;
-    transform: translateX(-0.75rem);
-    transition:
-      opacity 200ms ease,
-      transform 320ms var(--ease-spring);
   }
 
   .story-row:is(:hover, :focus-visible) .story-row-photo {
     transform: rotate(0deg) scale(1.12);
   }
 
-  .story-row:is(:hover, :focus-visible) .story-row-title,
-  .story-row:is(:hover, :focus-visible) .story-row-arrow {
+  .story-row:is(:hover, :focus-visible) .story-row-title {
     color: var(--color-pop);
-  }
-
-  .story-row:is(:hover, :focus-visible) .story-row-arrow {
-    opacity: 1;
-    transform: none;
-  }
-
-  @media (hover: none) {
-    .story-row-arrow {
-      display: none;
-    }
   }
 </style>

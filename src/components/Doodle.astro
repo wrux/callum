@@ -1,0 +1,34 @@
+---
+/**
+ * A hand-cut pictogram from /doodles.svg. It is one em tall, takes the colour
+ * of the text around it, and is decoration only: screen readers skip it.
+ */
+const shapes = {
+  'arrow-curl': [80, 112],
+  flag: [60, 80],
+  mountains: [140, 72],
+  pin: [48, 64],
+  plane: [80, 70],
+  spark: [40, 40],
+  squiggle: [152, 24],
+  sun: [80, 80],
+} as const;
+
+export type Props = {
+  class?: string;
+  name: keyof typeof shapes;
+};
+
+const { class: className, name } = Astro.props;
+const [width, height] = shapes[name];
+---
+
+<svg
+  class:list={['doodle', className]}
+  viewBox={`0 0 ${width} ${height}`}
+  width={width}
+  height={height}
+  aria-hidden="true"
+>
+  <use href={`/doodles.svg#${name}`}></use>
+</svg>

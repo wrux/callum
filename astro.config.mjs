@@ -87,7 +87,8 @@ export default defineConfig({
       // Dev leaves it unset so media URLs follow the request.
       ...(mediaOrigin && { siteUrl: mediaOrigin }),
     }),
-    sitemap(),
+    // The old short photo addresses only redirect, so they stay out of the sitemap.
+    sitemap({ filter: (page) => !/\/photos\/[0-9a-f]{12}\/?$/.test(page) }),
   ],
   server: { port: 4322 },
 });

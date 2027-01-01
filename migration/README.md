@@ -77,17 +77,30 @@ Done on 1 January 2027:
 - The checked local site packed into `migration/callum.emdash` with
   `npx emdash site export --url http://localhost:4322 --output migration/callum.emdash`.
 
-Still to do, in order (section 5 of the plan, steps 14 and 15):
+- An admin account with a passkey, created on the preview.
+- The content and photos, copied in **without** EmDash's own site import. That import checks every
+  photo inside the Worker, and the account is on the Workers Free plan, whose processing-time limit
+  stops it part way (221 of 264 files). Instead:
+  - `node scripts/migrate/copy-media.mjs` put the 250 originals straight into the bucket under the
+    names the local site gave them;
+  - `node scripts/migrate/copy-sql.mjs <local .sqlite> <admin user id>` wrote the local site's content
+    as `migration/data/content.sql`, leaving users, passkeys and settings alone, and
+    `npx wrangler d1 execute callum --remote --file migration/data/content.sql` applied it.
+    The counts on the preview match the local site: 16 stories, 240 photos, 19 countries, 13 leftovers,
+    250 library items.
+- A full build from the preview's database (`MEDIA_ORIGIN=https://preview.callum.co.uk npx astro build`,
+  11 minutes, nearly all of it fetching originals) deployed to the preview: 516 pages.
 
-1. Open `https://preview.callum.co.uk/_emdash/admin` and create the admin account with a passkey.
-   Until this is done the set-up page is open to anyone who finds the address.
-2. `npx emdash login --url https://preview.callum.co.uk`, then
-   `npx emdash site import migration/callum.emdash --url https://preview.callum.co.uk --analyze`,
-   read what it prints, and run it again with `--plan <digest> --confirm`.
-3. `MEDIA_ORIGIN=https://preview.callum.co.uk npm run deploy` builds every page with photos fetched
-   from the preview. Check the preview against the live site.
-4. Cutover: put `callum.co.uk` and `www` in `routes` in `wrangler.jsonc`, deploy, then deploy once
-   more without `MEDIA_ORIGIN`. Finally drop the preview route and the `EMDASH_ALLOWED_ORIGINS` variable.
+Still to do:
+
+1. Look over `https://preview.callum.co.uk` against the live site.
+2. Cutover: put `callum.co.uk` and `www` in `routes` in `wrangler.jsonc`, deploy, then build and deploy
+   once more without `MEDIA_ORIGIN`. Finally drop the preview route and the `EMDASH_ALLOWED_ORIGINS`
+   variable.
+3. Set up the build from Git (decision 2 in the plan).
+
+On the Free plan, expect the admin to struggle with large photo uploads for the same reason the
+import did. Workers Paid removes the limit.
 
 Two things that caught the first run out:
 

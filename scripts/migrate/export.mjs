@@ -43,7 +43,8 @@ async function query(groq) {
       if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
       return (await res.json()).result;
     } catch (error) {
-      if (attempt === 5) throw new Error(`Sanity query failed: ${error.message}`);
+      if (attempt === 5)
+        throw new Error(`Sanity query failed: ${error.message}`);
       await new Promise((r) => setTimeout(r, 2000 * attempt));
     }
   }
