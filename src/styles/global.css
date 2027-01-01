@@ -458,7 +458,10 @@
 
 /* A photo fills its frame and the frame crops it. This sits outside the layers
    on purpose: EmDash's own image style is unlayered and sets the height to
-   auto, and an unlayered rule always beats a layered one. */
+   auto, and an unlayered rule always beats a layered one. EmDash only puts
+   its class on photos it draws itself; one resized at build comes out as a
+   bare img, so both are named here. */
+.article-image-frame img,
 .article-image-frame img.emdash-image-media {
   display: block;
   width: 100%;
