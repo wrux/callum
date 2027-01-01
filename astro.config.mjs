@@ -48,6 +48,13 @@ export default defineConfig({
       persistState: { path: '.wrangler/bootstrap' },
     }),
   }),
+  // The four North Korea parts became one story on 1 January 2027.
+  redirects: Object.fromEntries(
+    [1, 2, 3, 4].map((part) => [
+      `/article/north-korea-${part}`,
+      { status: 301, destination: '/article/north-korea' },
+    ]),
+  ),
   prefetch: {
     // Without the ClientRouter, prefetchAll defaults to false — keep every
     // internal link prefetching on hover.
