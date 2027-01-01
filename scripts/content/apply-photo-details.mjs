@@ -17,14 +17,22 @@ const URL_ =
   'https://callum.co.uk';
 const write = process.argv.includes('--write');
 const root = new URL('../../', import.meta.url).pathname;
-const emdash = (...args) =>
-  JSON.parse(
-    execFileSync('npx', ['emdash', ...args, '--json', '--url', URL_], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      maxBuffer: 5e7,
-    }),
-  );
+// The live site now and then drops a request, so each call gets three tries.
+const emdash = (...args) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return JSON.parse(
+        execFileSync('npx', ['emdash', ...args, '--json', '--url', URL_], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+          maxBuffer: 5e7,
+        }),
+      );
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+  }
+};
 
 // A small CSV reader: quoted fields, doubled quotes, commas and line breaks inside quotes.
 function parseCsv(text) {
