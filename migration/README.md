@@ -91,12 +91,19 @@ Done on 1 January 2027:
 - A full build from the preview's database (`MEDIA_ORIGIN=https://preview.callum.co.uk npx astro build`,
   11 minutes, nearly all of it fetching originals) deployed to the preview: 516 pages.
 
+- **Cutover, 1 January 2027:** `callum.co.uk` was attached to the `callum-emdash` Worker and now serves
+  the EmDash site. The old `callum` Worker still exists with its last Sanity-built deployment; moving
+  the domain back to it in the Cloudflare dashboard is the way back. `www` still redirects to the apex
+  as before.
+
+  `wrangler deploy` reads `dist/server/wrangler.json`, which is written at build time, so a change to
+  `routes` in `wrangler.jsonc` only takes effect after a rebuild.
+
 Still to do:
 
-1. Look over `https://preview.callum.co.uk` against the live site.
-2. Cutover: put `callum.co.uk` and `www` in `routes` in `wrangler.jsonc`, deploy, then build and deploy
-   once more without `MEDIA_ORIGIN`. Finally drop the preview route and the `EMDASH_ALLOWED_ORIGINS`
-   variable.
+1. Build and deploy once more without `MEDIA_ORIGIN`. The pages live now were built against the
+   preview address, so the admin's sign-in links and the sitemap still carry preview-era details.
+2. Drop the preview route and the `EMDASH_ALLOWED_ORIGINS` variable.
 3. Set up the build from Git (decision 2 in the plan).
 
 On the Free plan, expect the admin to struggle with large photo uploads for the same reason the
