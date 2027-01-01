@@ -201,7 +201,10 @@ const details = [
 
     @media (width >= 64rem) {
       position: sticky;
-      top: 2rem;
+
+      /* Stops below the shrunken signpost in the header, which follows the
+         page down and would otherwise sit on top of the title. */
+      top: 5.5rem;
     }
   }
 
