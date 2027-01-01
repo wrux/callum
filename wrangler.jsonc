@@ -1,17 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // A new Worker: the Sanity-built `callum` Worker stays as it is, as the way back.
-  "name": "callum-emdash",
+  // The Worker Cloudflare builds and deploys from the main branch on GitHub
+  // (Workers Builds). It deploys under this name whatever is written here.
+  "name": "callum",
   // The wrux account, shared with manhole.gallery.
   "account_id": "6a12adbe800ddda358220d2b4ccf4fd4",
   "main": "./src/worker.ts",
-  // The site. The preview address stays for now so the move can be checked
-  // and undone; the variable lets it use passkeys registered for callum.co.uk.
-  "routes": [
-    { "pattern": "callum.co.uk", "custom_domain": true },
-    { "pattern": "preview.callum.co.uk", "custom_domain": true },
-  ],
-  "vars": { "EMDASH_ALLOWED_ORIGINS": "https://preview.callum.co.uk" },
+  "routes": [{ "pattern": "callum.co.uk", "custom_domain": true }],
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
   // EmDash content database (created by the first deploy, 2027-01-01).

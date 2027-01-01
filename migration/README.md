@@ -99,12 +99,21 @@ Done on 1 January 2027:
   `wrangler deploy` reads `dist/server/wrangler.json`, which is written at build time, so a change to
   `routes` in `wrangler.jsonc` only takes effect after a rebuild.
 
+- **Deploys from GitHub:** the `callum` Worker was already connected to this repository through
+  Cloudflare's Workers Builds. Every push to `main` is built by Cloudflare (about 14 minutes, reading
+  the live database and fetching the photos itself) and deployed to `callum`, which now holds
+  `callum.co.uk`. Nothing needs running from this machine.
+
+  A change made in the EmDash admin does not start a build. Until a deploy hook is added, push a
+  commit or press "Retry build" in the Cloudflare dashboard after publishing.
+
 Still to do:
 
-1. Build and deploy once more without `MEDIA_ORIGIN`. The pages live now were built against the
-   preview address, so the admin's sign-in links and the sitemap still carry preview-era details.
-2. Drop the preview route and the `EMDASH_ALLOWED_ORIGINS` variable.
-3. Set up the build from Git (decision 2 in the plan).
+1. Delete the `callum-emdash` Worker and the `preview.callum.co.uk` address; they were only needed for
+   the move.
+2. The Sanity-built site is no longer the `callum` Worker's current version. It is still in that
+   Worker's version history, and the Sanity project is untouched.
+3. Remove the Sanity code and packages from the repo.
 
 On the Free plan, expect the admin to struggle with large photo uploads for the same reason the
 import did. Workers Paid removes the limit.
