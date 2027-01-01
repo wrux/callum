@@ -5,15 +5,21 @@
   // The wrux account, shared with manhole.gallery.
   "account_id": "6a12adbe800ddda358220d2b4ccf4fd4",
   "main": "./src/worker.ts",
+  // Preview address, used until the domain moves over. At cutover this becomes
+  // callum.co.uk and www, and the variable below goes.
+  "routes": [{ "pattern": "preview.callum.co.uk", "custom_domain": true }],
+  // Lets the preview address use passkeys registered for callum.co.uk.
+  "vars": { "EMDASH_ALLOWED_ORIGINS": "https://preview.callum.co.uk" },
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
-  // EmDash content database. The first deploy creates it; put its id here afterwards.
+  // EmDash content database (created by the first deploy, 2027-01-01).
   // `remote`: a production build prerenders from the live database.
   // Dev and local builds keep to .wrangler/state.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "callum",
+      "database_id": "c7b51161-eb03-4974-9966-83d0e1a6ba7e",
       "remote": true,
     },
   ],
@@ -25,8 +31,10 @@
       "bucket_name": "callum-media",
     },
   ],
-  // Astro sessions (EmDash admin sign-in). The first deploy creates it; put its id here afterwards.
-  "kv_namespaces": [{ "binding": "SESSION" }],
+  // Astro sessions (EmDash admin sign-in). Created by the first deploy, 2027-01-01.
+  "kv_namespaces": [
+    { "binding": "SESSION", "id": "d4a1ff433ef4479da56ce7e9c0dceb3d" },
+  ],
   // Resizes and re-encodes media for the Image component.
   "images": {
     "binding": "IMAGES",

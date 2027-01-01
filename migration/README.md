@@ -69,6 +69,30 @@ checksum. Then look at the pages listed in section 5 of the plan.
 
 ## 5. Production
 
-Not scripted here on purpose: it creates the database, bucket and Worker, and moves the domain.
-The steps are in section 5 of the plan (steps 13 to 15), following manhole.gallery's
-"Rebuilding from nothing".
+Done on 1 January 2027:
+
+- R2 bucket `callum-media`, D1 database `callum` and a KV namespace for sign-in sessions, all in the wrux account.
+- A new Worker, `callum-emdash`, at `https://preview.callum.co.uk`, deployed with an empty database
+  (`npm run deploy:bootstrap`). The live site's Worker, `callum`, is untouched.
+- The checked local site packed into `migration/callum.emdash` with
+  `npx emdash site export --url http://localhost:4322 --output migration/callum.emdash`.
+
+Still to do, in order (section 5 of the plan, steps 14 and 15):
+
+1. Open `https://preview.callum.co.uk/_emdash/admin` and create the admin account with a passkey.
+   Until this is done the set-up page is open to anyone who finds the address.
+2. `npx emdash login --url https://preview.callum.co.uk`, then
+   `npx emdash site import migration/callum.emdash --url https://preview.callum.co.uk --analyze`,
+   read what it prints, and run it again with `--plan <digest> --confirm`.
+3. `MEDIA_ORIGIN=https://preview.callum.co.uk npm run deploy` builds every page with photos fetched
+   from the preview. Check the preview against the live site.
+4. Cutover: put `callum.co.uk` and `www` in `routes` in `wrangler.jsonc`, deploy, then deploy once
+   more without `MEDIA_ORIGIN`. Finally drop the preview route and the `EMDASH_ALLOWED_ORIGINS` variable.
+
+Two things that caught the first run out:
+
+- `.emdash/seed.json` wins over `seed/seed.json`. Delete it before any build that will be deployed,
+  or the deployed site is created with collections and the import refuses it.
+- The local database file is named after the database id in `wrangler.jsonc`. Adding the id after the
+  first deploy made local development start from an empty database; the loaded one was still in
+  `.wrangler/state/v3/d1/` under its old name and was copied across.
