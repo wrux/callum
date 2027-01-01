@@ -1,20 +1,82 @@
 ---
+import Doodle from '~/components/Doodle.astro';
 import Photo from '~/components/Photo.astro';
-import StoryCard from '~/components/StoryCard.astro';
 import StoryRow from '~/components/StoryRow.astro';
+import Trail from '~/components/Trail.astro';
 import { SITE_SUMMARY, SITE_TAGLINE } from '~/consts';
-import { getSite } from '~/lib/content';
+import { getSite, type Story } from '~/lib/content';
+import { placeAndYear } from '~/lib/text';
+import { flies } from '~/lib/transitions';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
-const { stories } = await getSite(Astro.locals);
+const { photos, stories } = await getSite(Astro.locals);
 
-// The newest story leads, the next three get cards, the rest are listed.
-const [latest, ...others] = stories;
-const cards = others.slice(0, 3);
-const older = others.slice(3);
+// The page is one trip back through time. Every story is a numbered stop, the
+// newest with the highest number: it leads, the next three follow along the
+// route, and everything earlier is logged by year.
+const numbered = stories.map((story, index) => ({
+  number: stories.length - index,
+  story,
+}));
+const [latest, ...others] = numbered;
+const stops = others.slice(0, 3);
+
+const years: { stories: Story[]; year: string }[] = [];
+for (const { story } of others.slice(3)) {
+  if (years.at(-1)?.year !== story.year) {
+    years.push({ stories: [], year: story.year });
+  }
+  years.at(-1)!.stories.push(story);
+}
+
+const firstYear = stories.at(-1)?.year;
+const latestYear = stories[0]?.year;
+
+// The last word of the tagline gets the scribbled underline.
+const taglineWords = SITE_TAGLINE.split(' ');
+const taglineEnd = taglineWords.pop();
+
+const details = (story: Story) =>
+  placeAndYear(
+    story.countries.map((country) => country.name),
+    story.year,
+  );
+
+// Photos sit left and right in turn, so the route swings across the page. The
+// numbers are where each photo's middle falls, as a percentage of the width.
+const LEFT = 23.75;
+const RIGHT = 76.25;
+const LEAD = 69.6;
+const sideOf = (index: number) => (index % 2 === 0 ? LEFT : RIGHT);
+const routes = {
+  start: {
+    d: `M2.6 0C2.6 64 30 80 45 52S${LEAD} 52 ${LEAD} 100`,
+    narrow: 'M8 0C8 56 58 44 50 100',
+  },
+  loop: {
+    // The box is stretched about six times wider than tall, so a loop that
+    // looks round on the page is narrow and tall in these numbers.
+    d: `M${LEAD} 0C${LEAD} 40 60 68 50 68 48.1 68 46.5 59 46.5 48 46.5 37 48.1 28 50 28 51.9 28 53.5 37 53.5 48 53.5 70 50 82 44 82 34 82 ${LEFT} 76 ${LEFT} 100`,
+    narrow: 'M50 0C72 30 28 70 50 100',
+  },
+  toRight: {
+    d: `M${LEFT} 0C${LEFT} 62 44 70 50 50S${RIGHT} 38 ${RIGHT} 100`,
+    narrow: 'M50 0C28 30 72 70 50 100',
+  },
+  toLeft: {
+    d: `M${RIGHT} 0C${RIGHT} 62 56 70 50 50S${LEFT} 38 ${LEFT} 100`,
+    narrow: 'M50 0C72 30 28 70 50 100',
+  },
+};
+const lastSide = sideOf(stops.length - 1);
+const home = {
+  d: `M${lastSide} 0C${lastSide} 58 50 40 50 100`,
+  narrow: 'M50 0C30 34 66 62 50 100',
+};
 ---
 
 <BaseLayout
+  header={false}
   meta={{
     title:
       'Exploring the World | callum.co.uk | Personal Travel Adventures Home',
@@ -22,65 +84,208 @@ const older = others.slice(3);
       'Embark on a journey with Callum Bonnyman as they share their globetrotting to alternative and unknown places!',
   }}
 >
-  <div class="u-container">
-    <section class="home-hero">
-      <div class="home-hero-intro">
-        <h1 class="home-hero-title t-display">{SITE_TAGLINE}</h1>
-        <p class="home-hero-summary">{SITE_SUMMARY}</p>
-      </div>
-      {
-        latest && (
-          <a
-            class="home-hero-latest boil-on-hover"
-            href={`/article/${latest.slug}`}
+  <div class="u-container home">
+    <section class="hero">
+      <h1 class="hero-title t-display">
+        {taglineWords.join(' ')}{' '}
+        <span class="hero-title-end">
+          {taglineEnd}
+          <svg
+            class="hero-scribble"
+            viewBox="0 0 300 36"
+            preserveAspectRatio="none"
+            aria-hidden="true"
           >
-            <span class="home-hero-photo article-image-frame">
-              <Photo
-                class="home-hero-image"
-                image={latest.image}
-                sizes="(max-width: 959px) calc(100vw - 2rem), 40rem"
-                priority
-              />
+            <path d="M6 14C70 4 200 4 294 10 210 12 110 18 44 30"></path>
+          </svg>
+        </span>
+        <Doodle name="spark" class="hero-spark hero-spark-a" />
+        <Doodle name="spark" class="hero-spark hero-spark-b" />
+      </h1>
+
+      <p class="hero-summary">{SITE_SUMMARY}</p>
+
+      {
+        firstYear && (
+          <p class="hero-tally t-display">
+            <a class="hero-tally-link" href="#stories">
+              {stories.length} stories
+            </a>
+            <Doodle name="spark" />
+            <a class="hero-tally-link" href="/photos">
+              {photos.length} photos
+            </a>
+            <Doodle name="spark" />
+            <span>
+              {firstYear === latestYear
+                ? firstYear
+                : `${firstYear} → ${latestYear}`}
             </span>
-            <span class="t-small">The latest story</span>
-            <span class="home-hero-latest-title t-display">{latest.title}</span>
-            {latest.excerpt && (
-              <span class="home-hero-latest-excerpt">{latest.excerpt}</span>
-            )}
-          </a>
+          </p>
         )
       }
+
+      {/* A postmark: the words turn slowly and the compass needle swings. */}
+      <div class="hero-badge" aria-hidden="true">
+        <svg class="hero-badge-svg" viewBox="0 0 200 200">
+          <defs>
+            <path
+              id="hero-badge-circle"
+              d="M22 100a78 78 0 1 1 156 0 78 78 0 1 1-156 0"></path>
+          </defs>
+          <text class="hero-badge-words">
+            <textPath href="#hero-badge-circle">
+              Photographs • Field notes • Unusual routes •
+            </textPath>
+          </text>
+          <circle class="hero-badge-dial" cx="100" cy="100" r="40"></circle>
+          <path
+            class="hero-badge-needle"
+            fill-rule="evenodd"
+            d="M100 66l10 34-10 34-10-34Zm0 29a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"
+          ></path>
+        </svg>
+        <Doodle name="plane" class="hero-plane" />
+      </div>
+
+      <a class="hero-start boil-on-hover" href="#stories">
+        <span class="t-display">Follow me</span>
+        <span class="icon" aria-hidden="true">↓</span>
+      </a>
     </section>
 
     {
-      cards.length > 0 && (
-        <section
-          class="home-stories"
-          id="stories"
-          aria-labelledby="stories-title"
-        >
-          <h2 class="u-visually-hidden" id="stories-title">
-            Recent stories
+      latest && (
+        <section class="journey" id="stories" aria-labelledby="journey-title">
+          <h2 class="u-visually-hidden" id="journey-title">
+            The latest stories
           </h2>
-          <div class="home-stories-cards">
-            {cards.map((post) => (
-              <StoryCard story={post} />
-            ))}
-          </div>
+
+          <Trail {...routes.start} start />
+
+          <article class="stop stop-lead">
+            <a
+              class="stop-link boil-on-hover"
+              href={`/article/${latest.story.slug}`}
+            >
+              <span class="stop-media">
+                <span
+                  class="stop-photo article-image-frame vt-photo"
+                  style={flies(Astro.locals, 'story', latest.story.slug)}
+                >
+                  <Photo
+                    class="stop-image"
+                    image={latest.story.image}
+                    sizes="(max-width: 895px) calc(100vw - 2rem), 49rem"
+                    priority
+                  />
+                </span>
+                <span class="stop-pin t-display" aria-hidden="true">
+                  {latest.number}
+                </span>
+              </span>
+              <span class="stop-body">
+                <h3 class="stop-title t-display">{latest.story.title}</h3>
+                {latest.story.excerpt && (
+                  <p class="stop-excerpt">{latest.story.excerpt}</p>
+                )}
+                <span class="t-small">{details(latest.story)}</span>
+                <span class="stop-more t-display">
+                  Read the story
+                  <span class="icon" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </span>
+            </a>
+          </article>
+
+          {stops.map(({ number, story }, index) => (
+            <>
+              <Trail
+                {...(index === 0
+                  ? routes.loop
+                  : index % 2 === 0
+                    ? routes.toLeft
+                    : routes.toRight)}
+              />
+              <article class:list={['stop', index % 2 === 1 && 'stop-flip']}>
+                <a
+                  class="stop-link boil-on-hover"
+                  href={`/article/${story.slug}`}
+                >
+                  <span class="stop-media">
+                    <span
+                      class="stop-photo article-image-frame vt-photo"
+                      style={flies(Astro.locals, 'story', story.slug)}
+                    >
+                      <Photo
+                        class="stop-image"
+                        image={story.image}
+                        sizes="(max-width: 895px) calc(100vw - 2rem), 38rem"
+                      />
+                    </span>
+                    <span class="stop-pin t-display" aria-hidden="true">
+                      {number}
+                    </span>
+                  </span>
+                  <span class="stop-body">
+                    <h3 class="stop-title t-display">{story.title}</h3>
+                    {story.excerpt && (
+                      <p class="stop-excerpt">{story.excerpt}</p>
+                    )}
+                    <span class="t-small">{details(story)}</span>
+                  </span>
+                </a>
+              </article>
+            </>
+          ))}
         </section>
       )
     }
 
     {
-      older.length > 0 && (
-        <section class="home-older" aria-labelledby="older-title">
-          <h2 class="t-h2 home-older-title" id="older-title">
-            Older stories
-          </h2>
-          <div class="home-older-list">
-            {older.map((post) => (
-              <StoryRow story={post} />
-            ))}
+      years.length > 0 && (
+        <section class="log" aria-labelledby="log-title">
+          <Trail {...home} />
+
+          <header class="log-head">
+            <div class="log-scene" aria-hidden="true">
+              <Doodle name="sun" class="log-sun" />
+              <Doodle name="mountains" />
+            </div>
+            <h2 class="log-title t-h2" id="log-title">
+              <Doodle name="squiggle" />
+              <span>Earlier stops</span>
+              <Doodle name="squiggle" />
+            </h2>
+          </header>
+
+          {years.map((group) => (
+            <div class="log-year">
+              <h3 class="log-year-title t-display">
+                <Doodle name="pin" />
+                {group.year}
+              </h3>
+              <ul class="log-list">
+                {group.stories.map((story) => (
+                  <li>
+                    <StoryRow story={story} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <div class="log-end">
+            <Doodle name="flag" class="log-flag" />
+            <p class="log-end-title t-display">Where the road began</p>
+            <a class="btn" href="/photos">
+              <span>See the photos</span>
+              <span class="icon" aria-hidden="true">
+                →
+              </span>
+            </a>
           </div>
         </section>
       )
@@ -89,105 +294,527 @@ const older = others.slice(3);
 </BaseLayout>
 
 <style>
-  .home-hero {
-    display: grid;
-    gap: 3rem clamp(2rem, 5vw, 5rem);
-    align-items: center;
-    padding-block: clamp(1rem, 3vw, 3rem) clamp(3.5rem, 2rem + 6vw, 7rem);
+  .home {
+    /* The route swings wide, and photos tilt past the gutter on phones. */
+    overflow-x: clip;
+  }
 
-    @media (width >= 60rem) {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  /* Hero: the headline, with the postmark beside it on wide screens. */
+  .hero {
+    --badge: clamp(7.5rem, 3rem + 20vw, 18rem);
+
+    display: grid;
+    grid-template:
+      'title title'
+      'summary summary'
+      'tally tally'
+      'start badge' / minmax(0, 1fr) auto;
+    gap: 1.5rem 1rem;
+    align-items: end;
+    padding-top: clamp(2.5rem, 1.5rem + 5vw, 5.5rem);
+
+    @media (width >= 56rem) {
+      grid-template:
+        'title badge'
+        'summary badge'
+        'tally badge'
+        'start badge' / minmax(0, 1fr) auto;
+      column-gap: 3rem;
+      align-items: start;
     }
   }
 
-  .home-hero-intro {
-    display: grid;
-    gap: 1.5rem;
+  .hero-title {
+    position: relative;
+    grid-area: title;
+    font-size: clamp(3.25rem, 1.2rem + 10vw, 6.75rem);
+    line-height: 0.88;
+    text-wrap: wrap;
+
+    /* Beside the postmark, the longest line ("beyond the", about six ems)
+       sets the size: as big as fits in what the postmark leaves. */
+    @media (width >= 56rem) {
+      font-size: min(
+        8.75rem,
+        (min(100vw, 86rem) - var(--gutter) * 2 - var(--badge) - 3rem) / 6
+      );
+    }
   }
 
-  .home-hero-title {
-    max-width: 7em;
-    font-size: clamp(3rem, 1.5rem + 7.5vw, 7.5rem);
-    line-height: 0.9;
+  .hero-title-end {
+    position: relative;
+    display: inline-block;
+    color: var(--color-pop);
   }
 
-  .home-hero-summary {
+  .hero-scribble {
+    position: absolute;
+    top: 86%;
+    left: -2%;
+    width: 104%;
+    height: 0.22em;
+    overflow: visible;
+    filter: url('#rough-1');
+  }
+
+  .hero-scribble path {
+    fill: none;
+    stroke: var(--color-paper);
+    /* One dash as long as the whole scribble, slid along to draw it. The
+       line keeps its thickness however the box stretches, which means its
+       length is measured on screen: about seven and a half ems of the
+       headline, there and back under the word. */
+    stroke-dasharray: 7.6em;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 8;
+    vector-effect: non-scaling-stroke;
+    animation: scribble 1100ms cubic-bezier(0.65, 0, 0.35, 1) 450ms both;
+  }
+
+  @keyframes scribble {
+    from {
+      stroke-dashoffset: 7.6em;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .hero-title :global(.hero-spark) {
+    position: absolute;
+    color: var(--color-pop);
+    animation: twinkle 1600ms steps(1, end) infinite;
+  }
+
+  /* Both sit in the gap to the right of the first line, clear of the
+     letters. Their offsets are in their own, smaller, ems: the first is
+     about five of the headline's ems across, the second about five and a
+     half. */
+  .hero-title :global(.hero-spark-a) {
+    top: -0.25em;
+    left: 11.8em;
+    font-size: 0.42em;
+  }
+
+  .hero-title :global(.hero-spark-b) {
+    top: 2.5em;
+    left: 24.8em;
+    font-size: 0.22em;
+    animation-delay: -800ms;
+  }
+
+  @keyframes twinkle {
+    0% {
+      transform: none;
+    }
+
+    25% {
+      transform: rotate(14deg) scale(0.82);
+    }
+
+    50% {
+      transform: rotate(-8deg) scale(1.08);
+    }
+
+    75% {
+      transform: rotate(6deg) scale(0.9);
+    }
+  }
+
+  .hero-summary {
+    grid-area: summary;
     max-width: 28em;
+    margin-top: 0.75rem;
     color: var(--color-soft);
     font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
     line-height: 1.5;
   }
 
-  .home-hero-latest {
-    display: grid;
-    gap: 0.5rem;
-    text-decoration: none;
+  .hero-tally {
+    display: flex;
+    grid-area: tally;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    font-size: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
   }
 
-  .home-hero-photo {
-    display: block;
-    aspect-ratio: 5 / 4;
-    margin-bottom: 0.75rem;
-    transform: rotate(2deg);
-    transition: transform 520ms var(--ease-spring);
-  }
-
-  .home-hero-photo :global(picture),
-  .home-hero-photo :global(.home-hero-image) {
-    height: 100%;
-  }
-
-  .home-hero-photo :global(.home-hero-image) {
-    object-fit: cover;
-    object-position: var(--image-position, 50% 35%);
-  }
-
-  .home-hero-latest:is(:hover, :focus-visible) .home-hero-photo {
-    transform: rotate(0deg) scale(1.02);
-  }
-
-  .home-hero-latest-title {
-    font-size: clamp(1.75rem, 1.3rem + 2vw, 3rem);
+  /* With no header on this page, these are the way to the stories and photos. */
+  .hero-tally-link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-pop);
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.2em;
     transition: color 200ms ease;
   }
 
-  .home-hero-latest:is(:hover, :focus-visible) .home-hero-latest-title {
+  .hero-tally-link:is(:hover, :focus-visible) {
     color: var(--color-pop);
+    animation: boil 420ms steps(1, end) infinite;
   }
 
-  .home-hero-latest-excerpt {
-    display: -webkit-box;
-    overflow: hidden;
-    color: var(--color-body);
-    font-size: 1.0625rem;
-    line-height: 1.5;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+  .hero-tally :global(.doodle) {
+    color: var(--color-pop);
+    font-size: 0.7em;
   }
 
-  .home-stories {
-    padding-bottom: clamp(3.5rem, 2rem + 6vw, 7rem);
-    scroll-margin-top: 2rem;
-  }
+  .hero-badge {
+    position: relative;
+    grid-area: badge;
+    width: var(--badge);
+    transform: rotate(8deg);
 
-  .home-stories-cards {
-    display: grid;
-    gap: clamp(3rem, 2rem + 3vw, 4rem) clamp(1.5rem, 1rem + 2.5vw, 3rem);
-
-    @media (width >= 52rem) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    @media (width >= 56rem) {
+      align-self: center;
     }
   }
 
-  .home-older {
+  .hero-badge-svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: url('#rough-1');
+  }
+
+  .hero-badge-words {
+    fill: var(--color-paper);
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: turn 40s linear infinite;
+  }
+
+  .hero-badge-dial {
+    fill: none;
+    stroke: var(--color-pop);
+    stroke-width: 9;
+  }
+
+  .hero-badge-needle {
+    fill: var(--color-pop);
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: swing 2400ms steps(1, end) infinite;
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  /* The needle hunts for north, a frame at a time. */
+  @keyframes swing {
+    0% {
+      transform: rotate(32deg);
+    }
+
+    20% {
+      transform: rotate(44deg);
+    }
+
+    40% {
+      transform: rotate(26deg);
+    }
+
+    60% {
+      transform: rotate(38deg);
+    }
+
+    80% {
+      transform: rotate(29deg);
+    }
+  }
+
+  .hero-badge :global(.hero-plane) {
+    position: absolute;
+    top: -6%;
+    left: -16%;
+    color: var(--color-paper);
+    font-size: clamp(1.5rem, 0.75rem + 3vw, 3.75rem);
+    transform: rotate(-14deg);
+    animation: drift 2000ms steps(1, end) infinite;
+  }
+
+  @keyframes drift {
+    50% {
+      transform: rotate(-9deg) translate(4%, -8%);
+    }
+  }
+
+  /* The face waits at the start of the route, just below the hero's left
+     corner. This sits beside it, level with it, like something it is saying. */
+  .hero-start {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    grid-area: start;
+    align-items: baseline;
+    justify-self: start;
+    gap: 0.5rem;
+    margin: clamp(1rem, 2.5vw, 2.5rem) 0 -0.5em
+      clamp(3.75rem, 3rem + 2.25vw, 5rem);
+    color: var(--color-pop);
+    font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+    text-decoration: none;
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  .hero-start:is(:hover, :focus-visible) {
+    transform: translateY(0.25rem);
+  }
+
+  /* Once the face has set off down the route there is nobody left to follow
+     here, so its words go with it. */
+  .hero-start {
+    transition:
+      opacity 200ms ease,
+      transform 320ms var(--ease-spring),
+      visibility 0s;
+  }
+
+  .home:has(:global(.trail[data-set-off])) .hero-start {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      visibility 0s 200ms;
+  }
+
+  /* The journey: each stop is a photo and its story, joined by the route. */
+  .journey {
+    scroll-margin-top: 1rem;
+  }
+
+  .stop-link {
+    display: grid;
+    gap: 1.5rem 5%;
+    align-items: center;
+    text-decoration: none;
+
+    @media (width >= 56rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 56rem) {
+    .stop-lead .stop-link {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 16fr);
+    }
+
+    :is(.stop-lead, .stop-flip) .stop-media {
+      order: 2;
+    }
+  }
+
+  .stop-media {
+    position: relative;
+    display: block;
+  }
+
+  .stop-photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    transform: rotate(var(--tilt, -1.5deg));
+    transition: transform 520ms var(--ease-spring);
+  }
+
+  :is(.stop-lead, .stop-flip) .stop-photo {
+    --tilt: 1.5deg;
+  }
+
+  .stop-photo :global(picture),
+  .stop-photo :global(.stop-image) {
+    height: 100%;
+  }
+
+  .stop-photo :global(.stop-image) {
+    object-fit: cover;
+    object-position: 50% 35%;
+  }
+
+  .stop-link:is(:hover, :focus-visible) .stop-photo {
+    transform: rotate(0deg) scale(1.02);
+  }
+
+  /* The stop's number, pinned where the route arrives. */
+  .stop-pin {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.4em;
+    aspect-ratio: 1;
+    padding-top: 0.08em;
+    color: var(--color-ink);
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
+    transform: translate(-50%, -50%) rotate(-8deg);
+    transition: transform 420ms var(--ease-spring);
+  }
+
+  .stop-pin::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--color-pop);
+    box-shadow: 0 0 0 0.3em var(--color-ink);
+    content: '';
+    filter: url('#rough-1');
+  }
+
+  .stop-link:is(:hover, :focus-visible) .stop-pin {
+    transform: translate(-50%, -50%) rotate(10deg) scale(1.15);
+  }
+
+  .stop-body {
+    display: grid;
+    gap: 0.875rem;
+    justify-items: start;
+  }
+
+  .stop-title {
+    font-size: clamp(1.875rem, 1.4rem + 2.2vw, 3.25rem);
+    transition: color 200ms ease;
+  }
+
+  .stop-lead .stop-title {
+    font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.5rem);
+  }
+
+  .stop-link:is(:hover, :focus-visible) .stop-title {
+    color: var(--color-pop);
+  }
+
+  .stop-excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    max-width: 32em;
+    color: var(--color-body);
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .stop-more {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    color: var(--color-pop);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  }
+
+  .stop-more .icon {
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  .stop-link:is(:hover, :focus-visible) .stop-more .icon {
+    transform: translateX(0.4rem);
+  }
+
+  /* The log: everything earlier, as small entries under their year. */
+  .log {
     padding-bottom: clamp(4rem, 1.5rem + 9vw, 8rem);
   }
 
-  .home-older-title {
-    padding-bottom: clamp(1rem, 0.75rem + 1vw, 1.75rem);
+  .log-head {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    padding-bottom: clamp(2rem, 1rem + 4vw, 4rem);
+    text-align: center;
   }
 
-  .home-older-list {
-    border-bottom: 1px solid var(--color-rule);
+  .log-scene {
+    display: flex;
+    align-items: flex-end;
+    color: var(--color-paper);
+    font-size: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  }
+
+  .log-scene :global(.log-sun) {
+    margin: 0 -0.12em 0.42em 0;
+    color: var(--color-pop);
+    font-size: 0.55em;
+    animation: twinkle 2400ms steps(1, end) infinite;
+  }
+
+  .log-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+  }
+
+  .log-title :global(.doodle) {
+    color: var(--color-pop);
+    font-size: 0.45em;
+  }
+
+  @media (width < 36rem) {
+    .log-title :global(.doodle) {
+      display: none;
+    }
+  }
+
+  .log-year {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding-block: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+    border-top: 1px solid var(--color-rule);
+
+    @media (width >= 56rem) {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .log-year-title {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    padding-block: 0.625rem;
+    font-size: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  }
+
+  .log-year-title :global(.doodle) {
+    color: var(--color-pop);
+    font-size: 0.8em;
+  }
+
+  .log-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .log-end {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    padding-top: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+    border-top: 1px solid var(--color-rule);
+    text-align: center;
+  }
+
+  .log-end :global(.log-flag) {
+    color: var(--color-pop);
+    font-size: clamp(3rem, 2.5rem + 2vw, 4.5rem);
+    transform: rotate(6deg);
+  }
+
+  .log-end-title {
+    font-size: clamp(1.5rem, 1.25rem + 1.3vw, 2.125rem);
   }
 </style>

@@ -1,11 +1,14 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import DateTime from '~/components/DateTime.astro';
+import Doodle from '~/components/Doodle.astro';
 import HeroMedia from '~/components/HeroMedia.astro';
 import PortableText from '~/components/PortableText.astro';
 import TableOfContentsList from '~/components/TableOfContentsList.astro';
 import { buildLocals, getSite } from '~/lib/content';
 import { shareImage } from '~/lib/media';
+import { listOf } from '~/lib/text';
+import { flies } from '~/lib/transitions';
 
 export async function getStaticPaths() {
   const { stories } = await getSite(buildLocals);
@@ -29,7 +32,7 @@ const leadPhoto = site.photoByMedia.get(post.image?.id);
 const heroImageAlt = leadPhoto?.alt || post.title || '';
 
 const hasReadingTime = post.readingTime > 0;
-const countryNames = post.countries.map((country) => country.name).join(', ');
+const countryNames = listOf(post.countries.map((country) => country.name));
 
 type PortableTextChild = {
   text?: string;
@@ -128,13 +131,18 @@ const showTableOfContents = tableOfContentsTree.length > 1;
       {
         (countryNames || post.publishedAt || hasReadingTime) && (
           <ul class="article-meta t-small" aria-label="Article details">
-            {countryNames && <li>{countryNames}</li>}
+            {countryNames && (
+              <li>
+                <Doodle name="pin" class="article-meta-pin" />
+                {countryNames}
+              </li>
+            )}
             {post.publishedAt && (
               <li>
                 <DateTime date={post.publishedAt} />
               </li>
             )}
-            {hasReadingTime && <li>{post.readingTime} min read</li>}
+            {hasReadingTime && <li>{post.readingTime} minute read</li>}
           </ul>
         )
       }
@@ -144,6 +152,7 @@ const showTableOfContents = tableOfContentsTree.length > 1;
       image={post.image}
       alt={heroImageAlt}
       background={leadPhoto?.background}
+      transition={flies(Astro.locals, 'story', post.slug)}
     />
 
     {
@@ -165,7 +174,11 @@ const showTableOfContents = tableOfContentsTree.length > 1;
     {
       next && (
         <a class="article-next boil-on-hover" href={`/article/${next.slug}`}>
-          <span class="article-next-label t-small">Next story</span>
+          <Doodle name="squiggle" class="article-next-squiggle" />
+          <span class="article-next-label t-display">
+            <Doodle name="signpost" />
+            Next story
+          </span>
           <span class="article-next-title t-display">
             {next.title}{' '}
             <span class="icon article-next-icon" aria-hidden="true">
@@ -181,7 +194,8 @@ const showTableOfContents = tableOfContentsTree.length > 1;
 <style is:global>
   .article-page {
     --text-width: 41rem;
-    --photo-width: 62rem;
+    /* The widest a photo or a row of photos gets: 1920px. */
+    --bleed-max: 120rem;
     --block-gap: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
   }
 
@@ -219,6 +233,17 @@ const showTableOfContents = tableOfContentsTree.length > 1;
     content: '·';
   }
 
+  .article-meta li {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .article-meta .article-meta-pin {
+    margin-right: 0.4em;
+    color: var(--color-pop);
+    font-size: 1.15em;
+  }
+
   .article-toc {
     display: grid;
     gap: 0.5rem;
@@ -253,8 +278,27 @@ const showTableOfContents = tableOfContentsTree.length > 1;
     margin-top: 1.5rem;
   }
 
-  .article-body > [data-block='image'] {
-    max-width: var(--photo-width);
+  /* Photos run to the edges of the window, whatever its size, until the
+     window is wider than --bleed-max; past that they stay that wide and sit
+     in the middle. The sums step out of the page's centred column: half the
+     column's width, less half the width wanted, is how far to move left. */
+  .article-page .hero-media,
+  .article-body > [data-block^='image'],
+  .article-body > [data-block='inline-images'] {
+    --bleed: min(100vw, var(--bleed-max));
+
+    width: var(--bleed);
+    max-width: none;
+    margin-inline: calc(50% - var(--bleed) / 2);
+  }
+
+  /* A wide lead photo fills that width. If that would make it taller than
+     the window it is trimmed top and bottom, around its focal point. A tall
+     one is still shown whole, in the middle. */
+  .article-page .hero-media[data-wide] .hero-media-image {
+    width: 100%;
+    max-height: 92svh;
+    object-fit: cover;
   }
 
   /* Open the story with a larger first paragraph. */
@@ -272,10 +316,28 @@ const showTableOfContents = tableOfContentsTree.length > 1;
     justify-items: center;
     gap: 0.75rem;
     margin-bottom: clamp(3.5rem, 1.5rem + 7vw, 7rem);
-    padding-top: var(--block-gap);
-    border-top: 1px solid var(--color-rule);
     text-align: center;
     text-decoration: none;
+  }
+
+  /* A squiggle closes the story, in place of a ruled line. */
+  .article-next-squiggle {
+    margin-bottom: calc(var(--block-gap) - 0.75rem);
+    color: var(--color-rule);
+    font-size: 1.5rem;
+  }
+
+  .article-next-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--color-pop);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  }
+
+  .article-next-label .doodle {
+    font-size: 1.5em;
+    transform: rotate(-5deg);
   }
 
   .article-next-title {

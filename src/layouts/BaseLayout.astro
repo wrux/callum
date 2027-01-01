@@ -1,5 +1,6 @@
 ---
 import { SEO } from 'astro-seo';
+import Doodle from '~/components/Doodle.astro';
 import Logo from '~/components/Logo.astro';
 
 import '../styles/global.css';
@@ -11,10 +12,12 @@ type meta = {
 };
 
 export type Props = {
+  /** The homepage goes without the header: its hero does that job. */
+  header?: boolean;
   meta?: meta;
 };
 
-const { meta } = Astro.props;
+const { header = true, meta } = Astro.props;
 
 const title = meta?.title || 'Callum Bonnyman | callum.co.uk';
 const description =
@@ -24,6 +27,7 @@ const image = meta?.image || 'https://callum.co.uk/callum-social-image.webp';
 
 const thisYear = new Date().getFullYear();
 const isArticlePage = Astro.url.pathname.startsWith('/article/');
+const isPhotosPage = Astro.url.pathname.startsWith('/photos');
 const footerLinks = [
   { label: 'Stories', href: '/#stories' },
   { label: 'Photos', href: '/photos' },
@@ -87,36 +91,88 @@ const footerLinks = [
   </head>
 
   <body id="top" class="site-body">
+    {
+      /* Roughens the edges of drawings so they look cut by hand, in three
+         versions that take turns to make a drawing "boil". */
+    }
+    <svg class="u-visually-hidden" aria-hidden="true" focusable="false">
+      <defs>
+        {
+          [4, 11, 23].map((seed, index) => (
+            <filter
+              id={`rough-${index + 1}`}
+              x="-15%"
+              y="-15%"
+              width="130%"
+              height="130%"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.045"
+                numOctaves="2"
+                seed={seed}
+                result="noise"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="noise"
+                scale="4"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          ))
+        }
+      </defs>
+    </svg>
     {/* Reading progress (article pages only). */}
     {isArticlePage && <div class="site-progress" aria-hidden="true" />}
 
-    <header class="site-header u-container">
-      <a class="site-home" href="/" aria-label="callum.co.uk home">
-        <Logo />
-      </a>
-      <nav class="site-nav" aria-label="Main">
-        <a class="site-nav-link t-display boil-on-hover" href="/#stories">
-          Stories
-        </a>
-        <a class="site-nav-link t-display boil-on-hover" href="/photos">
-          Photos
-        </a>
-        <a
-          class="site-nav-link t-display boil-on-hover"
-          href="https://wrux.com"
-          target="_blank"
-          rel="noreferrer"
-        >
-          wrux.com<span class="icon site-nav-icon" aria-hidden="true">↗</span>
-        </a>
-      </nav>
-    </header>
+    {
+      header && (
+        <>
+          <header class="site-header u-container" data-site-header>
+            <a class="site-home" href="/" aria-label="callum.co.uk home">
+              <Logo />
+            </a>
+            <nav class="site-sign" aria-label="Main">
+              <a
+                class="site-sign-board site-sign-left t-display"
+                href="/"
+                aria-current={isArticlePage ? 'true' : undefined}
+              >
+                Stories
+              </a>
+              <a
+                class="site-sign-board site-sign-right t-display"
+                href="/photos"
+                aria-current={isPhotosPage ? 'true' : undefined}
+              >
+                Photos
+              </a>
+            </nav>
+          </header>
+        </>
+      )
+    }
+    <script is:inline>
+      // The header shrinks once the page has been scrolled a little.
+      (() => {
+        const header = document.querySelector('[data-site-header]');
+        if (!header) return;
+        const update = () =>
+          header.toggleAttribute('data-compact', window.scrollY > 48);
+        window.addEventListener('scroll', update, { passive: true });
+        update();
+      })();
+    </script>
 
     <main class="site-main">
       <slot />
     </main>
 
     <footer class="site-footer">
+      <Doodle name="squiggle" class="footer-squiggle" />
       <div class="u-container">
         <nav aria-label="Footer">
           <ul class="footer-links">
@@ -172,6 +228,53 @@ const footerLinks = [
     @view-transition {
       navigation: auto;
     }
+
+    /* The page itself fades quickly; photos and the face take their time and
+       settle. A flying photo is cropped to fill its shape the whole way, not
+       squashed, since the two pages often show it at different proportions. */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 200ms;
+    }
+
+    ::view-transition-group(.photo) {
+      animation-duration: 460ms;
+      animation-timing-function: var(--ease-out);
+    }
+
+    ::view-transition-old(.photo),
+    ::view-transition-new(.photo) {
+      height: 100%;
+      overflow: clip;
+      object-fit: cover;
+    }
+
+    /* The homepage has no header. Going there, the header lifts away off the
+       top; coming from there, it drops in. Between two pages that both have
+       it, it stays where it is. */
+    ::view-transition-group(site-header) {
+      z-index: 1;
+    }
+
+    ::view-transition-old(site-header):only-child {
+      animation: site-header-leave 380ms var(--ease-out) both;
+    }
+
+    ::view-transition-new(site-header):only-child {
+      animation: site-header-arrive 520ms var(--ease-spring) both;
+    }
+  }
+
+  @keyframes site-header-leave {
+    to {
+      transform: translateY(-140%);
+    }
+  }
+
+  @keyframes site-header-arrive {
+    from {
+      transform: translateY(-140%);
+    }
   }
 
   .site-body {
@@ -182,59 +285,165 @@ const footerLinks = [
 
   .site-main {
     flex: 1 1 auto;
+    /* Photos that run edge to edge are sized from the window, which counts
+       the scrollbar where there is one; this trims that sliver off. */
+    overflow-x: clip;
   }
 
-  /* Header: the face (which links home) and the nav. */
+  /* Header: the face, which links home, and a signpost whose boards are the
+     links. It follows you down the page, and shrinks once you have scrolled.
+     Only the face and the boards take clicks, so it never blocks the page. */
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 1rem 2rem;
-    padding-block: clamp(1rem, 0.5rem + 1.5vw, 1.75rem);
+    padding-block: clamp(1rem, 0.5rem + 1.5vw, 1.5rem) 0.5rem;
+    pointer-events: none;
+    view-transition-name: site-header;
+  }
+
+  /* The face and each board are cut out like stickers: a rim of the page
+     colour right round their shape, and a soft shadow under that. Over the
+     dark page neither shows; over a photo or a paragraph they keep the
+     pieces readable without a bar behind them. */
+  .site-home,
+  .site-sign-board {
+    --rim: 0.16rem;
+
+    filter: drop-shadow(var(--rim) 0 0 var(--color-ink))
+      drop-shadow(calc(var(--rim) * -1) 0 0 var(--color-ink))
+      drop-shadow(0 var(--rim) 0 var(--color-ink))
+      drop-shadow(0 calc(var(--rim) * -1) 0 var(--color-ink))
+      drop-shadow(0 0.25rem 0.6rem rgb(0 0 0 / 55%));
   }
 
   .site-home {
+    --size: 1;
+
+    position: relative;
     display: block;
     flex: none;
     font-size: clamp(3.5rem, 3rem + 1.5vw, 4.5rem);
-    transform-origin: 50% 85%;
+    pointer-events: auto;
+    transform: translateY(var(--lift, 0)) scale(var(--size));
+    transform-origin: 0 0;
     transition: transform 420ms var(--ease-spring);
   }
 
+  /* The head's own silhouette in the page colour, behind the face, so photos
+     passing under it don't show through the hair, beard and glasses. */
+  .site-home::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-ink);
+    content: '';
+    mask: url('/logo-backing.png') center / 100% 100% no-repeat;
+  }
+
   .site-home:is(:hover, :focus-visible) {
-    transform: rotate(-10deg) scale(1.08);
+    transform: translateY(var(--lift, 0)) scale(calc(var(--size) * 1.08))
+      rotate(-10deg);
   }
 
-  .site-nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0 clamp(1rem, 0.5rem + 2vw, 2.25rem);
-  }
+  .site-sign {
+    --size: 1;
 
-  .site-nav-link {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.15em;
-    padding-block: 0.625rem;
-    font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);
-    text-decoration: none;
+    position: relative;
+    display: grid;
+    gap: 0.4rem;
+    padding-bottom: 1.5rem;
+    pointer-events: auto;
+    transform: translateY(var(--lift, 0)) scale(var(--size));
+    transform-origin: 100% 0;
     transition:
-      color 200ms ease,
-      transform 320ms var(--ease-spring);
+      padding 320ms var(--ease-out),
+      transform 420ms var(--ease-spring);
   }
 
-  .site-nav-icon {
-    font-size: 0.8em;
+  /* The pole runs down the middle, behind both boards. */
+  .site-sign::before {
+    position: absolute;
+    top: -0.4rem;
+    bottom: 0;
+    left: 50%;
+    width: 0.6rem;
+    border-radius: 999px;
+    background: var(--color-soft);
+    content: '';
+    filter: url('#rough-1');
+    transform: translateX(-50%);
+    transform-origin: 50% 0;
+    transition: opacity 200ms ease;
   }
 
-  .site-nav-link:is(:hover, :focus-visible) {
-    color: var(--color-pop);
+  .site-sign-board {
+    position: relative;
+    z-index: 0;
+    padding: 0.5rem 1.5rem 0.35rem;
+    color: var(--color-ink);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    text-decoration: none;
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  /* Each board is a block with one end cut to a point. */
+  .site-sign-board::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-paper);
+    content: '';
+    filter: url('#rough-1');
+  }
+
+  .site-sign-left {
+    margin-right: 1.25rem;
     transform: rotate(-3deg);
   }
 
-  .site-nav-link:nth-child(even):is(:hover, :focus-visible) {
-    transform: rotate(3deg);
+  .site-sign-left::before {
+    clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
+  }
+
+  .site-sign-right {
+    margin-left: 1.25rem;
+    transform: rotate(2deg);
+  }
+
+  .site-sign-right::before {
+    background: var(--color-pop);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 0.9rem) 0,
+      100% 50%,
+      calc(100% - 0.9rem) 100%,
+      0 100%
+    );
+  }
+
+  .site-sign-left:is(:hover, :focus-visible) {
+    transform: rotate(-7deg) translateX(-0.4rem);
+    animation: boil 420ms steps(1, end) infinite;
+  }
+
+  .site-sign-right:is(:hover, :focus-visible) {
+    transform: rotate(6deg) translateX(0.4rem);
+    animation: boil 420ms steps(1, end) infinite;
+  }
+
+  /* Scrolled: the face and the boards shrink and lift into the strip, and
+     the pole goes, leaving just the two boards. */
+  .site-header[data-compact] :is(.site-home, .site-sign) {
+    --size: 0.68;
+    --lift: -0.5rem;
+  }
+
+  .site-header[data-compact] .site-sign::before {
+    opacity: 0;
   }
 
   /* Reading progress along the top edge (article pages only). */
@@ -269,9 +478,13 @@ const footerLinks = [
     justify-items: center;
     gap: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
     overflow: hidden;
-    padding-top: clamp(3.5rem, 2rem + 6vw, 7rem);
-    border-top: 1px solid var(--color-rule);
     text-align: center;
+  }
+
+  /* A squiggle, not a ruled line, separates the footer from the page. */
+  .footer-squiggle {
+    color: var(--color-pop);
+    font-size: 1.5rem;
   }
 
   .footer-links {

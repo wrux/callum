@@ -1,5 +1,7 @@
 ---
 import { altFor, getSite, type Picture } from '~/lib/content';
+import { photoRows, SIDE_BY_SIDE } from '~/lib/rows';
+import { flies } from '~/lib/transitions';
 import Photo from '../Photo.astro';
 import Section from '../Section.astro';
 import ImageCaptionButton from './ImageCaptionButton.astro';
@@ -15,27 +17,29 @@ const site = await getSite(Astro.locals);
 
 const ratioOf = (image: Picture) =>
   image.width && image.height ? image.width / image.height : 4 / 3;
+const rows = photoRows(
+  images.map(({ image }) => ratioOf(image)),
+  SIDE_BY_SIDE,
+);
 ---
 
 <Section width="article" data-block="inline-images">
-  <div class="photo-rows photo-rows-single">
+  <div class="photo-grid">
     {
-      images.map(({ caption, image }) => {
+      images.map(({ caption, image }, index) => {
         const photo = site.photoByMedia.get(image.id);
         return (
-          <figure
-            class="photo-rows-item"
-            style={`--ratio: ${ratioOf(image).toFixed(4)};`}
-          >
+          <figure class="photo-grid-item" style={rows[index]}>
             <a
-              class="article-image-frame photo-link"
+              class="article-image-frame photo-link vt-photo"
+              style={flies(Astro.locals, 'photo', photo?.slug)}
               href={photo ? `/photos/${photo.slug}` : undefined}
               aria-label={`View photo${caption ? `: ${caption}` : ''}`}
             >
               <Photo
                 image={image}
                 alt={altFor(site, image, caption)}
-                sizes="(max-width: 575px) 50vw, 34vw"
+                sizes="(max-width: 767px) 100vw, 50vw"
               />
             </a>
             <ImageCaptionButton caption={caption} />

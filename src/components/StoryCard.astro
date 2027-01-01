@@ -1,5 +1,7 @@
 ---
 import type { Story } from '~/lib/content';
+import { placeAndYear } from '~/lib/text';
+import { flies } from '~/lib/transitions';
 import Photo from './Photo.astro';
 
 export type Props = {
@@ -10,12 +12,17 @@ export type Props = {
 const { lazy = true, story } = Astro.props;
 const { countries, excerpt, image, slug, title, year } = story;
 
-const where = countries.map((country) => country.name).join(', ');
-const details = [where, year].filter(Boolean).join(' · ');
+const details = placeAndYear(
+  countries.map((country) => country.name),
+  year,
+);
 ---
 
 <a class="story-card boil-on-hover" href={`/article/${slug}`}>
-  <span class="story-card-photo article-image-frame">
+  <span
+    class="story-card-photo article-image-frame vt-photo"
+    style={flies(Astro.locals, 'story', slug)}
+  >
     <Photo
       class="story-card-image"
       image={image}

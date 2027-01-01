@@ -1,6 +1,8 @@
 ---
+import Doodle from '~/components/Doodle.astro';
 import Photo from '~/components/Photo.astro';
 import { getSite } from '~/lib/content';
+import { count, placeAndYear } from '~/lib/text';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
 const { photos, trips } = await getSite(Astro.locals);
@@ -17,7 +19,11 @@ const countries = [
 >
   <div class="u-container photos-page">
     <header class="photos-header">
-      <h1 class="photos-title t-display">Photos</h1>
+      <h1 class="photos-title t-display">
+        Photos
+        <Doodle name="camera" class="photos-camera" />
+        <Doodle name="spark" class="photos-spark" />
+      </h1>
       <p class="t-lead">
         {photos.length} photographs from {trips.length} trips. Pick a trip to see
         its photos.
@@ -72,13 +78,13 @@ const countries = [
                 sizes="(max-width: 767px) calc(100vw - 2rem), 26rem"
                 priority={index < 3}
               />
-              <span class="photos-trip-count">{trip.photos.length} photos</span>
+              <span class="photos-trip-count">
+                {count(trip.photos.length, 'photo')}
+              </span>
             </span>
             <span class="photos-trip-title t-display">{trip.story.title}</span>
             <span class="t-small">
-              {[trip.story.countries.join(', '), trip.story.year]
-                .filter(Boolean)
-                .join(' · ')}
+              {placeAndYear(trip.story.countries, trip.story.year)}
             </span>
           </a>
         ))
@@ -135,8 +141,41 @@ const countries = [
   }
 
   .photos-title {
+    display: flex;
+    align-items: center;
+    gap: 0.16em;
     font-size: clamp(3.5rem, 1.5rem + 10vw, 10rem);
     line-height: 0.9;
+  }
+
+  .photos-title :global(.photos-camera) {
+    margin-bottom: 0.08em;
+    color: var(--color-pop);
+    font-size: 0.55em;
+    transform: rotate(9deg);
+  }
+
+  /* The flash going off. */
+  .photos-title :global(.photos-spark) {
+    align-self: flex-start;
+    margin-left: -0.3em;
+    color: var(--color-paper);
+    font-size: 0.2em;
+    animation: photos-flash 2400ms steps(1, end) infinite;
+  }
+
+  @keyframes photos-flash {
+    0% {
+      transform: scale(0.6) rotate(0deg);
+    }
+
+    20% {
+      transform: scale(1.25) rotate(20deg);
+    }
+
+    40% {
+      transform: scale(0.85) rotate(-10deg);
+    }
   }
 
   .photos-filter {

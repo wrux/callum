@@ -1,5 +1,8 @@
 ---
 import Photo from '~/components/Photo.astro';
+import { BROWSE_ROWS, photoRows } from '~/lib/rows';
+import { count, placeAndYear } from '~/lib/text';
+import { flies } from '~/lib/transitions';
 import { buildLocals, getSite } from '~/lib/content';
 import { shareImage } from '~/lib/media';
 import BaseLayout from '~/layouts/BaseLayout.astro';
@@ -18,6 +21,15 @@ if (!trip) {
 }
 
 const { photos, story } = trip;
+// "8 photos from Sri Lanka, 2020".
+const where = placeAndYear(story.countries, story.year);
+const summary = [count(photos.length, 'photo'), where]
+  .filter(Boolean)
+  .join(' from ');
+const rows = photoRows(
+  photos.map((photo) => photo.ratio),
+  BROWSE_ROWS,
+);
 ---
 
 <BaseLayout
@@ -33,30 +45,33 @@ const { photos, story } = trip;
         <span class="icon" aria-hidden="true">←</span> All trips
       </a>
       <h1 class="trip-title t-display">{story.title}</h1>
-      <p class="t-text-md u-text-body">
-        {
-          [story.countries.join(', '), story.year, `${photos.length} photos`]
-            .filter(Boolean)
-            .join(' · ')
-        }.{' '}
-        <a class="link" href={`/article/${story.slug}`}>Read the story</a>
-      </p>
+      <p class="t-text-md u-text-body">{summary}.</p>
+      <a
+        class="trip-story t-display boil-on-hover"
+        href={`/article/${story.slug}`}
+      >
+        Read the story
+        <span class="icon" aria-hidden="true">→</span>
+      </a>
     </header>
 
-    <div class="photo-rows trip-grid">
+    <div class="photo-grid trip-grid">
       {
         photos.map((photo, index) => (
           <a
-            class="photo-rows-item trip-item"
+            class="photo-grid-item trip-item"
             href={`/photos/${photo.slug}`}
-            style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
+            style={`${rows[index]} --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
             aria-label={photo.title}
           >
-            <span class="article-image-frame">
+            <span
+              class="article-image-frame vt-photo"
+              style={flies(Astro.locals, 'photo', photo.slug)}
+            >
               <Photo
                 image={photo.image}
                 alt={photo.alt}
-                sizes="(max-width: 575px) 60vw, 30vw"
+                sizes="(max-width: 767px) 50vw, 30vw"
                 priority={index < 8}
               />
             </span>
@@ -94,34 +109,35 @@ const { photos, story } = trip;
     color: var(--color-pop);
   }
 
+  .trip-story {
+    display: inline-flex;
+    align-items: baseline;
+    justify-self: start;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    color: var(--color-pop);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    text-decoration: none;
+  }
+
+  .trip-story .icon {
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  .trip-story:is(:hover, :focus-visible) .icon {
+    transform: translateX(0.4rem);
+  }
+
   .trip-title {
     max-width: 14em;
     font-size: clamp(2.5rem, 1.25rem + 6vw, 6.5rem);
     line-height: 0.92;
   }
 
-  .trip-grid {
-    --row-height: clamp(8rem, 5.5rem + 9vw, 15rem);
-
-    gap: clamp(0.5rem, 0.3rem + 0.6vw, 0.875rem);
-  }
-
-  .trip-item .article-image-frame {
-    display: block;
-    border-radius: clamp(0.5rem, 0.4rem + 0.4vw, 0.875rem);
-    background-color: var(--photo-bg);
-    transition: transform 420ms var(--ease-spring);
-  }
-
-  .trip-item:is(:hover, :focus-visible) {
-    z-index: 1;
-  }
-
-  .trip-item:is(:hover, :focus-visible) .article-image-frame {
-    transform: rotate(-1.5deg) scale(1.05);
-  }
-
-  .trip-item:nth-child(even):is(:hover, :focus-visible) .article-image-frame {
-    transform: rotate(1.5deg) scale(1.05);
+  /* On a phone the photos run to the edges of the screen. */
+  @media (width < 48rem) {
+    .trip-grid {
+      margin-inline: calc(var(--gutter) * -1);
+    }
   }
 </style>

@@ -2,39 +2,217 @@
 /**
  * A stretch of the dashed route that joins one stop on the homepage to the
  * next. The path is drawn in a 100 by 100 box that stretches to fill the gap,
- * so `x` values are percentages of the page width. Where the browser can tie
- * an animation to scrolling, the route turns yellow as you travel along it.
+ * so `x` values are percentages of the page width. As you scroll, the yellow
+ * line is drawn along the route, dash by dash, with the face riding at its
+ * tip. Without scripting the whole route is simply yellow.
  */
+import Logo from './Logo.astro';
+
 export type Props = {
   class?: string;
   /** The route on wide screens, where stops sit left and right. */
   d: string;
   /** The route on narrow screens, where every stop is centred. */
   narrow: string;
+  /** The first stretch: the face waits at its start until you set off. */
+  start?: boolean;
 };
 
-const { class: className, d, narrow } = Astro.props;
+const { class: className, d, narrow, start = false } = Astro.props;
 const routes = [
   { d, size: 'trail-wide' },
   { d: narrow, size: 'trail-narrow' },
 ];
 ---
 
-<div class:list={['trail', className]} aria-hidden="true">
+<div
+  class:list={['trail', className]}
+  data-start={start ? '' : undefined}
+  aria-hidden="true"
+>
   {
-    routes.map((route) =>
-      ['trail-base', 'trail-walked'].map((layer) => (
-        <svg
-          class:list={['trail-svg', route.size, layer]}
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-        >
-          <path d={route.d} />
-        </svg>
-      )),
-    )
+    routes.map((route) => (
+      <svg
+        class:list={['trail-svg', route.size]}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <path class="trail-line" d={route.d} />
+        <path class="trail-line trail-walked" d={route.d} />
+      </svg>
+    ))
   }
+  <span class="trail-marker">
+    <Logo />
+  </span>
 </div>
+
+<script>
+  // How far along each stretch of route the reader has travelled, from 0 to 1.
+  // A stretch starts as it comes a third of the way up the window and is done
+  // as its far end reaches the middle.
+  const START = 0.28;
+  const END = 0.6;
+  // The dashes, in pixels: these match `stroke-dasharray` on `.trail-line`.
+  const DASH = 14;
+  const GAP = 18;
+  // The route starts with a short gap (`stroke-dashoffset`), so the first
+  // dash's rounded end doesn't poke up onto the photo above.
+  const LEAD_IN = 8;
+  const SAMPLES = 200;
+  // How much of the remaining distance the line covers each frame. Scrolling
+  // arrives in jumps; easing towards it makes the face glide instead.
+  const EASE = 0.16;
+
+  type Point = { x: number; y: number };
+  type Measure = {
+    width: number;
+    height: number;
+    /** Pixels travelled from the start of the route to each sampled point. */
+    lengths: number[];
+    points: Point[];
+  };
+
+  const trails = [...document.querySelectorAll<HTMLElement>('.trail')];
+  const measures = new WeakMap<SVGPathElement, Measure>();
+  /** How far along each stretch is drawn right now, easing towards the scroll. */
+  const shown = new WeakMap<HTMLElement, number>();
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let queued = false;
+
+  // The route is drawn in a stretched box, so its length on screen has to be
+  // measured by walking along it in small steps. Done again if the box resizes.
+  function measure(line: SVGPathElement, width: number, height: number) {
+    const known = measures.get(line);
+    if (known && known.width === width && known.height === height) return known;
+
+    const total = line.getTotalLength();
+    const points: Point[] = [];
+    const lengths: number[] = [];
+    for (let index = 0; index <= SAMPLES; index++) {
+      const at = line.getPointAtLength((total * index) / SAMPLES);
+      const point = { x: (at.x * width) / 100, y: (at.y * height) / 100 };
+      const before = points[index - 1];
+      lengths.push(
+        before
+          ? lengths[index - 1] +
+              Math.hypot(point.x - before.x, point.y - before.y)
+          : 0,
+      );
+      points.push(point);
+    }
+
+    const measured = { width, height, lengths, points };
+    measures.set(line, measured);
+    return measured;
+  }
+
+  function update() {
+    queued = false;
+    const windowHeight = window.innerHeight;
+    let moving = false;
+
+    for (const trail of trails) {
+      const box = trail.getBoundingClientRect();
+      const passed = (windowHeight - box.top) / (windowHeight + box.height);
+      let target = Math.min(1, Math.max(0, (passed - START) / (END - START)));
+      // On a tall window the first stretch is already in range before any
+      // scrolling. The face still waits: it sets off over the first 240 pixels.
+      if (trail.hasAttribute('data-start')) {
+        target = Math.min(target, window.scrollY / 240);
+      }
+
+      const before = shown.get(trail);
+      let walk = target;
+      if (before !== undefined && !still.matches) {
+        walk = before + (target - before) * EASE;
+        if (Math.abs(target - walk) < 0.0005) walk = target;
+        else moving = true;
+      }
+      shown.set(trail, walk);
+
+      // Whichever route is showing: the wide one or the narrow one.
+      const line = [
+        ...trail.querySelectorAll<SVGPathElement>('.trail-walked'),
+      ].find((path) => path.getClientRects().length > 0);
+      if (!line) continue;
+
+      const { lengths, points } = measure(line, box.width, box.height);
+      const walked = walk * lengths[SAMPLES];
+
+      // Yellow dashes as far as the reader has come, then nothing.
+      const drawn = Math.max(0, walked - LEAD_IN);
+      const whole = Math.floor(drawn / (DASH + GAP));
+      const rest = drawn - whole * (DASH + GAP);
+      line.style.strokeDasharray = [
+        ...Array<number>(whole * 2)
+          .fill(0)
+          .map((_, index) => (index % 2 === 0 ? DASH : GAP)),
+        Math.min(rest, DASH).toFixed(1),
+        99999,
+      ].join(' ');
+      line.style.visibility = drawn > 0 ? 'visible' : 'hidden';
+
+      // The face shows while a stretch is under way, and waits at the very
+      // start of the route before you have scrolled at all.
+      const isStart = trail.hasAttribute('data-start');
+      const walking = walk < 1 && (walk > 0 || isStart);
+      trail.toggleAttribute('data-walking', walking);
+      trail.toggleAttribute('data-set-off', walk > 0.02);
+
+      if (!walking) continue;
+
+      // Where the tip is: between the two sampled points either side of it.
+      let next = lengths.findIndex((length) => length >= walked);
+      if (next < 1) next = 1;
+      const from = points[next - 1];
+      const to = points[next];
+      const span = lengths[next] - lengths[next - 1] || 1;
+      const along = (walked - lengths[next - 1]) / span;
+      const x = from.x + (to.x - from.x) * along;
+      const y = from.y + (to.y - from.y) * along;
+
+      // The face leans the way it is heading, by up to 10 degrees, and rocks
+      // gently from side to side as it goes: one sway every 90 pixels or so.
+      const heading =
+        (to.x - from.x) / (Math.hypot(to.x - from.x, to.y - from.y) || 1);
+      const sway = Math.sin(walked / 14);
+      const lean = heading * 10 + sway * 5;
+      const bob = -Math.abs(Math.cos(walked / 14)) * 3;
+
+      // It grows as it leaves a photo and shrinks as it nears the next pin,
+      // which it slips behind, so it never blinks in or out in the open.
+      const leaving = isStart ? 1 : walk / 0.12;
+      const arriving = (1 - walk) / 0.15;
+      const size = 0.4 + 0.6 * Math.min(1, leaving, arriving);
+
+      trail.style.setProperty('--x', `${x.toFixed(1)}px`);
+      trail.style.setProperty(
+        '--y',
+        `${(y + (walk > 0 ? bob : 0)).toFixed(1)}px`,
+      );
+      trail.style.setProperty(
+        '--lean',
+        `${(walk > 0 ? lean : 0).toFixed(1)}deg`,
+      );
+      trail.style.setProperty('--size', size.toFixed(3));
+    }
+
+    if (moving) queue();
+  }
+
+  function queue() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }
+
+  if (trails.length > 0) {
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  }
+</script>
 
 <style is:global>
   .trail {
@@ -51,10 +229,11 @@ const routes = [
     overflow: visible;
   }
 
-  .trail-svg path {
+  .trail-line {
     fill: none;
     stroke: currentColor;
     stroke-dasharray: 14 18;
+    stroke-dashoffset: -8;
     stroke-linecap: round;
     stroke-width: 7;
     vector-effect: non-scaling-stroke;
@@ -74,26 +253,43 @@ const routes = [
     }
   }
 
-  /* Without scroll-linked animation the whole route is simply yellow. */
+  /* The yellow line waits for the script, which shows as much of it as has
+     been travelled. Where scripts are off, the whole route is yellow. */
   .trail-walked {
     color: var(--color-pop);
+    visibility: hidden;
   }
 
-  @keyframes trail-walk {
-    from {
-      clip-path: inset(-1rem -1rem 100% -1rem);
-    }
-
-    to {
-      clip-path: inset(-1rem);
-    }
-  }
-
-  @supports (animation-timeline: view()) {
+  @media (scripting: none) {
     .trail-walked {
-      animation: trail-walk linear both;
-      animation-timeline: view();
-      animation-range: entry 35% cover 62%;
+      visibility: visible;
     }
+  }
+
+  /* The face rides the tip of the yellow line while a stretch is under way. */
+  .trail-marker {
+    position: absolute;
+    top: var(--y, 0);
+    left: var(--x, 0);
+    font-size: clamp(3.5rem, 3rem + 1.75vw, 4.75rem);
+    pointer-events: none;
+    transform: translate(-50%, -50%) rotate(var(--lean, 0deg))
+      scale(var(--size, 1));
+    visibility: hidden;
+  }
+
+  /* The head's own silhouette in the page colour, behind the face, so the
+     route never shows through the hair, beard and glasses. */
+  .trail-marker::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-ink);
+    content: '';
+    mask: url('/logo-backing.png') center / 100% 100% no-repeat;
+  }
+
+  .trail[data-walking] .trail-marker {
+    visibility: visible;
   }
 </style>

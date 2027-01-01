@@ -1,4 +1,5 @@
 ---
+import Doodle from '~/components/Doodle.astro';
 import StoryCard from '~/components/StoryCard.astro';
 import { getSite } from '~/lib/content';
 import BaseLayout from '~/layouts/BaseLayout.astro';
@@ -15,12 +16,15 @@ const posts = (await getSite(Astro.locals)).stories.slice(0, 3);
 >
   <div class="u-container">
     <div class="not-found">
-      <p class="not-found-code t-display" aria-hidden="true">404</p>
+      <p class="not-found-code t-display" aria-hidden="true">
+        4<Doodle name="compass" class="not-found-compass" />4
+      </p>
       <h1 class="t-h2">Page not found</h1>
       <p class="t-lead not-found-copy u-text-balance">
         It seems you've taken a detour to the unknown. But don't worry, getting
         lost is all part of the adventure.
       </p>
+      <Doodle name="signpost" class="not-found-signpost" />
       <a class="btn" href="/">
         <span>Go to the home page</span>
         <span class="icon" aria-hidden="true">→</span>
@@ -57,8 +61,47 @@ const posts = (await getSite(Astro.locals)).stories.slice(0, 3);
     animation: boil 900ms steps(1, end) infinite;
   }
 
+  /* The zero is a compass that can't settle on a direction. */
+  .not-found-code :global(.not-found-compass) {
+    display: inline-block;
+    margin-inline: 0.04em;
+    color: var(--color-paper);
+    font-size: 0.72em;
+    vertical-align: -0.02em;
+    animation: not-found-spin 2800ms steps(1, end) infinite;
+  }
+
+  @keyframes not-found-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+
+    20% {
+      transform: rotate(70deg);
+    }
+
+    40% {
+      transform: rotate(-35deg);
+    }
+
+    60% {
+      transform: rotate(150deg);
+    }
+
+    80% {
+      transform: rotate(20deg);
+    }
+  }
+
   .not-found-copy {
     max-width: 30em;
+  }
+
+  .not-found :global(.not-found-signpost) {
+    margin-top: 0.5rem;
+    color: var(--color-soft);
+    font-size: clamp(3.5rem, 3rem + 2vw, 5rem);
+    transform: rotate(-5deg);
   }
 
   .not-found-stories {

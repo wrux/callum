@@ -8,9 +8,11 @@ export interface Props {
   background?: string;
   caption?: string;
   image?: Picture;
+  /** From `flies()`: lets the photo fly in from the page before. */
+  transition?: string;
 }
 
-const { alt, background, caption, image } = Astro.props;
+const { alt, background, caption, image, transition } = Astro.props;
 
 const width: number = image?.width ?? 1600;
 const height: number = image?.height ?? 1067;
@@ -21,13 +23,14 @@ const ratio = width / height;
   image && (
     <figure
       class="hero-media"
-      style={`--ratio: ${ratio.toFixed(4)}; --photo-bg: ${background ?? 'var(--color-raise)'};`}
+      data-wide={ratio >= 1.2 ? '' : undefined}
+      style={`--ratio: ${ratio.toFixed(4)}; --photo-bg: ${background ?? 'var(--color-raise)'}; ${transition ?? ''}`}
     >
       <Photo
         class="hero-media-image"
         image={image}
         alt={alt}
-        sizes="(max-width: 1327px) calc(100vw - 2rem), 80rem"
+        sizes="100vw"
         priority
       />
       {caption && <figcaption class="u-visually-hidden">{caption}</figcaption>}
@@ -51,7 +54,8 @@ const ratio = width / height;
     width: min(100%, calc(var(--max-height) * var(--ratio)));
     height: auto;
     aspect-ratio: var(--ratio);
-    border-radius: var(--radius);
     background: var(--photo-bg);
+    view-transition-class: photo;
+    view-transition-name: var(--vt, none);
   }
 </style>

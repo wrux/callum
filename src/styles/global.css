@@ -142,6 +142,25 @@
   }
 }
 
+/* The same boil for drawings: three roughened versions, swapped in turn. */
+@keyframes doodle-boil {
+  0% {
+    filter: url('#rough-1');
+  }
+
+  33% {
+    filter: url('#rough-2');
+  }
+
+  66% {
+    filter: url('#rough-3');
+  }
+
+  100% {
+    filter: url('#rough-2');
+  }
+}
+
 @layer components {
   .t-display {
     font-family: var(--font-display);
@@ -222,7 +241,7 @@
   }
 
   .btn:is(:hover, :focus-visible) {
-    transform: rotate(-3deg) scale(1.05);
+    transform: scale(1.05);
     animation: boil 420ms steps(1, end) infinite;
   }
 
@@ -237,6 +256,21 @@
 
   .btn .icon {
     font-size: 1.2em;
+  }
+
+  /* Pictograms from /doodles.svg (see Doodle.astro). The filter roughens
+     their edges so they match the hand-cut letters. */
+  .doodle {
+    flex: none;
+    width: auto;
+    height: 1em;
+    overflow: visible;
+    filter: url('#rough-1');
+  }
+
+  /* They boil along with the letters of a hovered link. */
+  .boil-on-hover:is(:hover, :focus-visible) .doodle {
+    animation: doodle-boil 420ms steps(1, end) infinite;
   }
 
   .link {
@@ -263,71 +297,79 @@
     pointer-events: none;
   }
 
+  /* A photo that flies to its place on the next page (see lib/transitions). */
+  .vt-photo {
+    view-transition-class: photo;
+    view-transition-name: var(--vt, none);
+  }
+
   .article-image-frame {
     position: relative;
     margin: 0;
     overflow: hidden;
-    border-radius: var(--radius);
-    background-color: var(--color-raise);
+    background-color: var(--photo-bg, var(--color-raise));
   }
 
-  /* Justified rows: every photo keeps its own shape, and photos that share a
-     row come out the same height. Each one grows in proportion to its aspect
-     ratio, which is what makes the heights agree. */
-  .photo-rows {
-    --row-height: clamp(9rem, 6rem + 14vw, 21rem);
+  /* Rows of photos that each fill the width: every photo keeps its own shape,
+     and photos sharing a row come out the same height. Where the rows break
+     is worked out when the page is built (see lib/rows), for wide screens
+     and for narrow ones; each photo is told how many share its row and what
+     share of the width is its own. */
+  .photo-grid {
+    --gap: clamp(0.25rem, 0.15rem + 0.4vw, 0.5rem);
 
     display: flex;
     flex-wrap: wrap;
-    gap: clamp(0.625rem, 0.4rem + 1vw, 1.25rem);
+    align-items: flex-start;
+    gap: var(--gap);
   }
 
-  .photo-rows-item {
-    flex: var(--ratio) 1 calc(var(--ratio) * var(--row-height));
+  .photo-grid-item {
+    --k: var(--k-narrow);
+    --share: var(--s-narrow);
+
+    /* The row's width less its gaps, times this photo's share. The sliver
+       taken off keeps rounding from pushing the last photo onto a new row. */
+    width: calc((100% - (var(--k) - 1) * var(--gap)) * var(--share) - 0.02px);
     min-width: 0;
-    /* Stops a lone photo on the last row stretching across the page. */
-    max-width: calc(var(--ratio) * var(--row-height) * 1.5);
     margin: 0;
+
+    @media (width >= 48rem) {
+      --k: var(--k-wide);
+      --share: var(--s-wide);
+    }
   }
 
-  .photo-rows-item .article-image-frame {
+  .photo-grid-item .article-image-frame {
+    display: block;
     aspect-ratio: var(--ratio);
   }
 
-  /* Photos in a story link to their page in the catalogue. */
-  .photo-link {
-    display: block;
-    transition: transform 420ms var(--ease-spring);
-  }
-
-  .photo-link:is(:hover, :focus-visible) {
-    transform: scale(1.015);
-  }
-
-  .photo-rows-item :is(picture, img) {
+  .photo-grid-item :is(picture, img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  /* Side-by-side photos are meant as one row, so they never wrap or cap. */
-  .photo-rows-single {
-    flex-wrap: nowrap;
+  /* Photos in a story link to their page in the catalogue. */
+  .photo-link {
+    display: block;
   }
 
-  .photo-rows-single .photo-rows-item {
-    flex: var(--ratio) 1 0;
-    max-width: none;
+  /* Under the pointer a photo in a grid grows a little inside its own frame,
+     which crops it, so nothing moves or overlaps its neighbours. It sits a
+     hair larger than its frame even at rest: a frame's size is rarely a whole
+     number of pixels, and a photo exactly that size can land a pixel short
+     while it is being scaled, letting the frame's colour show down an edge. */
+  .photo-grid-item img,
+  .photo-link img {
+    transform: scale(1.012);
+    transition: transform 600ms var(--ease-out);
   }
 
-  @media (width < 36rem) {
-    .photo-rows-single {
-      flex-wrap: wrap;
-    }
-
-    .photo-rows-single .photo-rows-item {
-      flex: var(--ratio) 1 calc(var(--ratio) * 8rem);
-    }
+  .photo-grid-item:is(:hover, :focus-visible, :focus-within) img,
+  .photo-link:is(:hover, :focus-visible) img {
+    transform: scale(1.06);
   }
 }
 

@@ -29,17 +29,6 @@
     />
   </symbol>
 
-  <symbol id="arrow-curl" viewBox="0 0 80 112">
-    <path
-      fill="none"
-      stroke="currentColor"
-      stroke-width="9"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      d="M12 8c40 0 58 38 34 48-18 7-24-16-6-18 22-2 20 38 2 62M20 82l20 20 18-22"
-    />
-  </symbol>
-
   <symbol id="plane" viewBox="0 0 80 70">
     <path
       fill="currentColor"
@@ -63,6 +52,29 @@
       stroke-width="7"
       stroke-linecap="round"
       d="M40 6v9M40 65v9M6 40h9M65 40h9M16 16l6 6M58 58l6 6M64 16l-6 6M22 58l-6 6"
+    />
+  </symbol>
+
+  <symbol id="camera" viewBox="0 0 88 68">
+    <path
+      fill="currentColor"
+      fill-rule="evenodd"
+      d="M10 16h14l6-11h28l6 11h14c5 0 8 3 8 8v32c0 5-3 8-8 8H10c-5 0-8-3-8-8V24c0-5 3-8 8-8Zm34 6a16 16 0 1 0 0 32 16 16 0 0 0 0-32Zm0 9a7 7 0 1 1 0 14 7 7 0 0 1 0-14Z"
+    />
+  </symbol>
+
+  <symbol id="signpost" viewBox="0 0 84 96">
+    <path
+      fill="currentColor"
+      d="M37 6c0-6 10-6 10 0v6h15l16 12-16 12H47v6h14v24H47v24c0 6-10 6-10 0V66H22L6 54l16-12h15v-6H16V12h21Z"
+    />
+  </symbol>
+
+  <symbol id="compass" viewBox="0 0 80 80">
+    <path
+      fill="currentColor"
+      fill-rule="evenodd"
+      d="M40 3a37 37 0 1 0 0 74 37 37 0 0 0 0-74Zm0 10a27 27 0 1 1 0 54 27 27 0 0 1 0-54Zm18 9L46 46 22 58l12-24Zm-18 13a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"
     />
   </symbol>
 

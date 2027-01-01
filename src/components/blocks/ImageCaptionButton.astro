@@ -1,4 +1,11 @@
 ---
+/**
+ * A photo's caption, laid over the foot of the photo so captions of different
+ * lengths can't make a row of photos uneven. It shows when the photo is
+ * hovered, and a small button in the photo's top-right corner (three lines,
+ * for "text") opens it by touch or keyboard. The figure it sits in must be
+ * the positioned box (`position: relative`) and hold nothing but the photo.
+ */
 export interface Props {
   caption?: string;
 }
@@ -6,11 +13,146 @@ export interface Props {
 const { caption } = Astro.props;
 ---
 
-{caption && <figcaption class="photo-caption t-small">{caption}</figcaption>}
+{
+  caption && (
+    <figcaption class="photo-caption" data-caption>
+      <button
+        class="photo-caption-button"
+        type="button"
+        aria-label="Show caption"
+        aria-expanded="false"
+        data-caption-button
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 4.5h10M3 8h10M3 11.5h6" />
+        </svg>
+      </button>
+      <span class="photo-caption-text">{caption}</span>
+    </figcaption>
+  )
+}
+
+<script>
+  // Pressing a caption's button opens it and closes any other; pressing
+  // anywhere else closes it. (Hover and keyboard focus are handled in CSS.)
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest('[data-caption-button]');
+    const caption = button?.closest('[data-caption]');
+
+    for (const other of document.querySelectorAll(
+      '[data-caption][data-open]',
+    )) {
+      if (other === caption) continue;
+      other.removeAttribute('data-open');
+      other
+        .querySelector('[data-caption-button]')
+        ?.setAttribute('aria-expanded', 'false');
+    }
+
+    if (button && caption) {
+      const open = caption.toggleAttribute('data-open');
+      button.setAttribute('aria-expanded', String(open));
+    }
+  });
+</script>
 
 <style is:global>
+  :is(.photo-grid-item, .photo-single) {
+    position: relative;
+  }
+
+  /* Covers the photo without getting in the way of clicking it. */
   .photo-caption {
-    margin-top: 0.625rem;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* The caption rises from the foot of the photo, on a shadow that fades up
+     into the picture. */
+  .photo-caption-text {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 3rem clamp(0.625rem, 0.4rem + 0.6vw, 1rem) 0.75rem;
+    background: linear-gradient(
+      transparent,
+      rgb(from var(--color-ink) r g b / 55%) 45%,
+      rgb(from var(--color-ink) r g b / 88%)
+    );
+    color: var(--color-paper);
+    font-size: clamp(0.875rem, 0.8rem + 0.2vw, 1rem);
+    line-height: 1.35;
+    opacity: 0;
     text-wrap: pretty;
+    transform: translateY(0.75rem);
+    transition:
+      opacity 200ms ease,
+      transform 320ms var(--ease-out);
+  }
+
+  .photo-caption-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 0.375rem;
+    background: rgb(from var(--color-ink) r g b / 60%);
+    color: var(--color-paper);
+    cursor: pointer;
+    pointer-events: auto;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      opacity 200ms ease;
+  }
+
+  /* A finger needs a bigger target than the button itself. */
+  .photo-caption-button::before {
+    position: absolute;
+    inset: -0.5rem;
+    content: '';
+  }
+
+  .photo-caption-button svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.75;
+  }
+
+  .photo-caption:is([data-open], :focus-within) .photo-caption-button {
+    background: var(--color-pop);
+    color: var(--color-ink);
+  }
+
+  .photo-caption:is([data-open], :focus-within) .photo-caption-text {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* With a pointer, hovering the photo is enough, and the button stays out of
+     the picture until the photo is hovered or the button is focused. */
+  @media (hover: hover) {
+    :is(.photo-grid-item, .photo-single):hover .photo-caption-text {
+      opacity: 1;
+      transform: none;
+    }
+
+    .photo-caption-button {
+      opacity: 0;
+    }
+
+    :is(.photo-grid-item, .photo-single):hover .photo-caption-button,
+    .photo-caption:is([data-open], :focus-within) .photo-caption-button {
+      opacity: 1;
+    }
   }
 </style>

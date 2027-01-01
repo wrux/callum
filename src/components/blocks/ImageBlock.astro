@@ -1,5 +1,6 @@
 ---
 import { altFor, getSite } from '~/lib/content';
+import { flies } from '~/lib/transitions';
 import Photo from '../Photo.astro';
 import Section from '../Section.astro';
 import ImageCaptionButton from './ImageCaptionButton.astro';
@@ -7,21 +8,27 @@ import ImageCaptionButton from './ImageCaptionButton.astro';
 const { caption, image } = Astro.props.node;
 const site = await getSite(Astro.locals);
 const photo = site.photoByMedia.get(image?.id);
+const ratio =
+  image?.width && image?.height ? image.width / image.height : 3 / 2;
 ---
 
 {
   image?.id && (
     <Section data-block="image" width="article">
-      <figure class="photo-single">
+      <figure
+        class:list={['photo-single', ratio >= 1.2 && 'photo-single-wide']}
+        style={`--ratio: ${ratio.toFixed(4)};`}
+      >
         <a
-          class="article-image-frame photo-link"
+          class="article-image-frame photo-link vt-photo"
+          style={flies(Astro.locals, 'photo', photo?.slug)}
           href={photo ? `/photos/${photo.slug}` : undefined}
           aria-label={`View photo${caption ? `: ${caption}` : ''}`}
         >
           <Photo
             image={image}
             alt={altFor(site, image, caption)}
-            sizes="(max-width: 1023px) calc(100vw - 2rem), 992px"
+            sizes="100vw"
           />
         </a>
         <ImageCaptionButton caption={caption} />
@@ -29,3 +36,33 @@ const photo = site.photoByMedia.get(image?.id);
     </Section>
   )
 }
+
+<style is:global>
+  /* A tall photo on its own is shown whole: as wide as it can be without
+     being taller than the window, and in the middle. */
+  .photo-single {
+    width: min(100%, 92svh * var(--ratio));
+    margin-inline: auto;
+  }
+
+  .photo-single .article-image-frame {
+    aspect-ratio: var(--ratio);
+  }
+
+  /* A wide one fills the width. If that would make it taller than the window
+     it is trimmed top and bottom, around its focal point. */
+  .photo-single-wide {
+    width: 100%;
+  }
+
+  .photo-single-wide .article-image-frame {
+    height: min(92svh, var(--bleed, 100vw) / var(--ratio));
+    aspect-ratio: auto;
+  }
+
+  .photo-single :is(picture, img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

@@ -2,6 +2,8 @@
 import Photo from '~/components/Photo.astro';
 import { buildLocals, getSite } from '~/lib/content';
 import { shareImage } from '~/lib/media';
+import { listOf } from '~/lib/text';
+import { flies } from '~/lib/transitions';
 import BaseLayout from '~/layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
@@ -42,7 +44,7 @@ const takenOn = photo.takenOn
       year: 'numeric',
     })
   : undefined;
-const where = photo.place || photo.story.countries.join(', ') || undefined;
+const where = photo.place || listOf(photo.story.countries) || undefined;
 const mapUrl = photo.location
   ? `https://www.openstreetmap.org/?mlat=${photo.location.lat}&mlon=${photo.location.lng}#map=13/${photo.location.lat}/${photo.location.lng}`
   : undefined;
@@ -66,7 +68,7 @@ const details = [
   <article class="u-container photo-page">
     <figure
       class="photo-page-figure"
-      style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'};`}
+      style={`--ratio: ${photo.ratio.toFixed(4)}; --photo-bg: ${photo.background ?? 'var(--color-raise)'}; ${flies(Astro.locals, 'photo', photo.slug) ?? ''}`}
     >
       <Photo
         class="photo-page-image"
@@ -145,7 +147,7 @@ const details = [
           }
         </div>
         <a class="link t-small" href={`/photos/in/${photo.story.slug}`}>
-          Photo {position} of {total}. See all from this trip
+          Photo {position} of {total}. See all the photos from this trip
         </a>
       </nav>
     </div>
@@ -175,14 +177,22 @@ const details = [
     display: grid;
     margin: 0;
     place-items: center;
+
+    /* On a phone the photo runs to the edges of the screen. */
+    @media (width < 48rem) {
+      margin-inline: calc(var(--gutter) * -1);
+    }
   }
 
-  .photo-page-image {
+  /* The picture is drawn by another component, so this page's own styles
+     only reach it through :global. */
+  .photo-page-figure :global(.photo-page-image) {
     width: min(100%, calc(var(--max-height) * var(--ratio)));
     height: auto;
     aspect-ratio: var(--ratio);
-    border-radius: var(--radius);
     background: var(--photo-bg);
+    view-transition-class: photo;
+    view-transition-name: var(--vt, none);
   }
 
   .photo-page-info {

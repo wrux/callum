@@ -91,4 +91,5 @@ export default defineConfig({
     sitemap({ filter: (page) => !/\/photos\/[0-9a-f]{12}\/?$/.test(page) }),
   ],
   server: { port: 4322 },
+  devToolbar: { enabled: false },
 });
