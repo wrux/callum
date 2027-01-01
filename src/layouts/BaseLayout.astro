@@ -2,6 +2,7 @@
 import { SEO } from 'astro-seo';
 import Doodle from '~/components/Doodle.astro';
 import Logo from '~/components/Logo.astro';
+import { SITE_TAGLINE } from '~/consts';
 
 import '../styles/global.css';
 
@@ -39,7 +40,17 @@ const footerLinks = [
     external: true,
   },
   { label: 'wrux.com', href: 'https://wrux.com', external: true, follow: true },
-  { label: 'Get the font', href: '/font' },
+];
+// The font's own page doesn't need to advertise the font.
+const isFontPage = Astro.url.pathname.startsWith('/font');
+// What rolls across the font's banner in the footer.
+const fontRun = [
+  'Bonnyman Display',
+  'A free font',
+  'ABCDEFGHIJKLM',
+  'NOPQRSTUVWXYZ',
+  '0123456789',
+  '& ! ? @ # → ↗',
 ];
 ---
 
@@ -133,7 +144,13 @@ const footerLinks = [
         <>
           <header class="site-header u-container" data-site-header>
             <a class="site-home" href="/" aria-label="callum.co.uk home">
-              <Logo />
+              <span class="site-home-face">
+                <Logo />
+              </span>
+              <span class="site-home-words" aria-hidden="true">
+                <span class="site-home-name t-display">Callum</span>
+                <span class="site-home-tagline">{SITE_TAGLINE}</span>
+              </span>
             </a>
             <nav class="site-sign" aria-label="Main">
               <a
@@ -203,6 +220,44 @@ const footerLinks = [
             }
           </ul>
         </nav>
+      </div>
+      {
+        !isFontPage && (
+          <section class="footer-font" aria-labelledby="footer-font-title">
+            <h2 class="u-visually-hidden" id="footer-font-title">
+              Bonnyman Display, a free font
+            </h2>
+            {/* The same run twice, so it can roll round without a seam. */}
+            <div class="footer-font-band" aria-hidden="true">
+              <div class="footer-font-run t-display">
+                {[0, 1].map(() => (
+                  <span class="footer-font-words">
+                    {fontRun.map((words) => (
+                      <>
+                        <span>{words}</span>
+                        <Doodle name="spark" />
+                      </>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div class="footer-font-foot u-container">
+              <p class="footer-font-copy">
+                These letters are a font. It's called Bonnyman Display, it's cut
+                from this site's logo, and it's free to use.
+              </p>
+              <a class="btn" href="/font">
+                <span>Get the font</span>
+                <span class="icon" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            </div>
+          </section>
+        )
+      }
+      <div class="u-container">
         <p class="footer-small t-small">
           &copy; Callum Bonnyman {thisYear}.{' '}
           <a
@@ -323,30 +378,95 @@ const footerLinks = [
   .site-home {
     --size: 1;
 
-    position: relative;
-    display: block;
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: 0.2em;
     font-size: clamp(3.5rem, 3rem + 1.5vw, 4.5rem);
-    pointer-events: auto;
+    text-decoration: none;
     transform: translateY(var(--lift, 0)) scale(var(--size));
     transform-origin: 0 0;
     transition: transform 420ms var(--ease-spring);
   }
 
+  /* Only the face moves under the pointer; the words stay put. */
+  .site-home-face {
+    position: relative;
+    display: block;
+    transform-origin: 50% 85%;
+    transition: transform 420ms var(--ease-spring);
+  }
+
+  .site-home:is(:hover, :focus-visible) .site-home-face {
+    transform: rotate(-10deg) scale(1.08);
+  }
+
+  /* The name and the line under it sit beside the face and shrink with it:
+     everything is sized from the link's own type size, and the link is what
+     scales. */
+  .site-home-words {
+    display: grid;
+    padding-top: 0.06em;
+  }
+
+  /* Capitals only, so the line needs no room below it: the tagline can sit
+     close underneath. */
+  .site-home-name {
+    font-size: 0.4em;
+    line-height: 0.8;
+  }
+
+  /* On a phone it takes two lines, to leave the signpost its room. */
+  .site-home-tagline {
+    max-width: 9.5em;
+    color: var(--color-soft);
+    font-size: clamp(0.8125rem, 0.75rem + 0.2vw, 0.9375rem);
+    line-height: 1.25;
+
+    @media (width >= 30rem) {
+      max-width: none;
+    }
+  }
+
+  /* Scrolled, the words go and the face is left on its own. The link takes
+     clicks through its face and its words, not its whole box, so the space
+     the hidden words leave behind can't be pressed by mistake. */
+  .site-home {
+    pointer-events: none;
+  }
+
+  .site-home-face,
+  .site-home-words {
+    pointer-events: auto;
+  }
+
+  .site-home-words {
+    transition:
+      opacity 200ms ease,
+      transform 320ms var(--ease-out),
+      visibility 0s;
+  }
+
+  .site-header[data-compact] .site-home-words {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-0.15em);
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      transform 320ms var(--ease-out),
+      visibility 0s 200ms;
+  }
+
   /* The head's own silhouette in the page colour, behind the face, so photos
      passing under it don't show through the hair, beard and glasses. */
-  .site-home::before {
+  .site-home-face::before {
     position: absolute;
     inset: 0;
     z-index: -1;
     background: var(--color-ink);
     content: '';
     mask: url('/logo-backing.png') center / 100% 100% no-repeat;
-  }
-
-  .site-home:is(:hover, :focus-visible) {
-    transform: translateY(var(--lift, 0)) scale(calc(var(--size) * 1.08))
-      rotate(-10deg);
   }
 
   .site-sign {
@@ -475,6 +595,8 @@ const footerLinks = [
   /* Footer */
   .site-footer {
     display: grid;
+    /* One column exactly as wide as the window, whatever is inside it. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
     overflow: hidden;
@@ -505,9 +627,7 @@ const footerLinks = [
     font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.75rem);
     line-height: 1.1;
     text-decoration: none;
-    transition:
-      color 200ms ease,
-      transform 320ms var(--ease-spring);
+    transition: color 200ms ease;
   }
 
   .footer-link-icon {
@@ -516,11 +636,69 @@ const footerLinks = [
 
   .footer-link:is(:hover, :focus-visible) {
     color: var(--color-pop);
-    transform: rotate(-3deg) scale(1.04);
   }
 
-  .footer-links li:nth-child(even) .footer-link:is(:hover, :focus-visible) {
-    transform: rotate(3deg) scale(1.04);
+  /* The font's corner of the footer: a banner of its letters, then what it
+     is and how to get it. */
+  .footer-font {
+    display: grid;
+    /* The banner is wider than the window; this stops it setting the width. */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: clamp(1.5rem, 1.25rem + 1.5vw, 2.5rem);
+    width: 100%;
+  }
+
+  /* A ribbon of road-sign yellow laid across the footer at a slight tilt, a
+     little wider than the window so its ends never show, with the font's own
+     letters rolling slowly along it. */
+  .footer-font-band {
+    overflow: clip;
+    width: 106%;
+    padding-block: 0.7rem 0.5rem;
+    background: var(--color-pop);
+    color: var(--color-ink);
+    transform: rotate(-1deg);
+  }
+
+  .footer-font-run {
+    display: flex;
+    width: max-content;
+    font-size: clamp(1.625rem, 1.3rem + 1.6vw, 2.75rem);
+    line-height: 1;
+    white-space: nowrap;
+    animation: footer-font-roll 70s linear infinite;
+  }
+
+  .footer-font-words {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    padding-right: 0.3em;
+  }
+
+  .footer-font-words .doodle {
+    font-size: 0.45em;
+  }
+
+  /* One copy's width, so the second copy lands where the first began. */
+  @keyframes footer-font-roll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .footer-font-foot {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+  }
+
+  .footer-font-copy {
+    max-width: 30em;
+    color: var(--color-body);
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+    text-wrap: balance;
   }
 
   .footer-small {

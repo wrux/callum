@@ -176,7 +176,7 @@ const home = {
                   <Photo
                     class="stop-image"
                     image={latest.story.image}
-                    sizes="(max-width: 895px) calc(100vw - 2rem), 49rem"
+                    sizes="(max-width: 703px) calc(100vw - 2rem), 49rem"
                     priority
                   />
                 </span>
@@ -222,7 +222,7 @@ const home = {
                       <Photo
                         class="stop-image"
                         image={story.image}
-                        sizes="(max-width: 895px) calc(100vw - 2rem), 38rem"
+                        sizes="(max-width: 703px) calc(100vw - 2rem), 38rem"
                       />
                     </span>
                     <span class="stop-pin t-display" aria-hidden="true">
@@ -313,7 +313,7 @@ const home = {
     align-items: end;
     padding-top: clamp(2.5rem, 1.5rem + 5vw, 5.5rem);
 
-    @media (width >= 56rem) {
+    @media (width >= 44rem) {
       grid-template:
         'title badge'
         'summary badge'
@@ -333,7 +333,7 @@ const home = {
 
     /* Beside the postmark, the longest line ("beyond the", about six ems)
        sets the size: as big as fits in what the postmark leaves. */
-    @media (width >= 56rem) {
+    @media (width >= 44rem) {
       font-size: min(
         8.75rem,
         (min(100vw, 86rem) - var(--gutter) * 2 - var(--badge) - 3rem) / 6
@@ -364,7 +364,7 @@ const home = {
        line keeps its thickness however the box stretches, which means its
        length is measured on screen: about seven and a half ems of the
        headline, there and back under the word. */
-    stroke-dasharray: 7.6em;
+    stroke-dasharray: 7.6em 12em;
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 8;
@@ -373,8 +373,16 @@ const home = {
   }
 
   @keyframes scribble {
+    /* It starts a few pixels further back than its own length, so its
+       rounded tip is off the start of the line and not sitting there as a
+       dot. */
     from {
-      stroke-dashoffset: 7.6em;
+      opacity: 0;
+      stroke-dashoffset: calc(7.6em + 8px);
+    }
+
+    1% {
+      opacity: 1;
     }
 
     to {
@@ -466,7 +474,7 @@ const home = {
     width: var(--badge);
     transform: rotate(8deg);
 
-    @media (width >= 56rem) {
+    @media (width >= 44rem) {
       align-self: center;
     }
   }
@@ -558,9 +566,21 @@ const home = {
     align-items: baseline;
     justify-self: start;
     gap: 0.5rem;
+    /* How far across the route starts, as a share of the page's width: the
+       same numbers as the start of the route in the page's script above. */
+    --route-start: 0.08;
+
+    /* Clear of the face: the route's start, plus half the face and a gap. */
     margin: clamp(1rem, 2.5vw, 2.5rem) 0 -0.5em
-      clamp(3.75rem, 3rem + 2.25vw, 5rem);
+      calc(
+        min(100vw - var(--gutter) * 2, var(--site-width)) * var(--route-start) +
+          2.4rem
+      );
     color: var(--color-pop);
+
+    @media (width >= 44rem) {
+      --route-start: 0.026;
+    }
     font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
     text-decoration: none;
     transition: transform 320ms var(--ease-spring);
@@ -598,12 +618,12 @@ const home = {
     align-items: center;
     text-decoration: none;
 
-    @media (width >= 56rem) {
+    @media (width >= 44rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (width >= 56rem) {
+  @media (width >= 44rem) {
     .stop-lead .stop-link {
       grid-template-columns: minmax(0, 9fr) minmax(0, 16fr);
     }
@@ -688,6 +708,16 @@ const home = {
 
   .stop-lead .stop-title {
     font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4.5rem);
+
+    /* Beside its photo the lead story's words get the narrower column, so on
+       a tablet the title shrinks to keep a long word inside it. */
+    @media (width >= 44rem) {
+      font-size: min(clamp(2.25rem, 1.5rem + 3.4vw, 4.5rem), 5.4vw);
+    }
+  }
+
+  .stop-title {
+    overflow-wrap: break-word;
   }
 
   .stop-link:is(:hover, :focus-visible) .stop-title {
@@ -773,7 +803,7 @@ const home = {
     padding-block: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
     border-top: 1px solid var(--color-rule);
 
-    @media (width >= 56rem) {
+    @media (width >= 44rem) {
       grid-template-columns: 11rem minmax(0, 1fr);
       align-items: start;
     }

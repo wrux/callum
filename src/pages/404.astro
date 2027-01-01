@@ -55,8 +55,10 @@ const posts = (await getSite(Astro.locals)).stories.slice(0, 3);
 
   .not-found-code {
     color: var(--color-pop);
-    font-size: clamp(9rem, 4rem + 26vw, 24rem);
+    /* Small enough on a phone for all three figures to stay on one line. */
+    font-size: clamp(7.5rem, 2rem + 26vw, 24rem);
     line-height: 0.85;
+    white-space: nowrap;
     transform: rotate(-4deg);
     animation: boil 900ms steps(1, end) infinite;
   }

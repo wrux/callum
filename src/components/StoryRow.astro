@@ -68,7 +68,7 @@ const where = listOf(countries.map((country) => country.name));
     transition: color 200ms ease;
   }
 
-  @media (width >= 56rem) {
+  @media (width >= 44rem) {
     li + li > .story-row {
       border-top: 1px solid var(--color-rule);
     }
@@ -76,7 +76,11 @@ const where = listOf(countries.map((country) => country.name));
     .story-row {
       gap: 1.5rem;
     }
+  }
 
+  /* The place only moves out to the right where there is room for it beside
+     a long title. */
+  @media (width >= 64rem) {
     .story-row-body {
       display: flex;
       align-items: baseline;
