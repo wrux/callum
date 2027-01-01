@@ -51,7 +51,7 @@ const sideOf = (index: number) => (index % 2 === 0 ? LEFT : RIGHT);
 const routes = {
   start: {
     d: `M2.6 0C2.6 64 30 80 45 52S${LEAD} 52 ${LEAD} 100`,
-    narrow: 'M8 0C8 56 58 44 50 100',
+    narrow: 'M50 0C30 36 68 62 50 100',
   },
   loop: {
     // The box is stretched about six times wider than tall, so a loop that
@@ -305,13 +305,15 @@ const home = {
 
     display: grid;
     grid-template:
-      'title title'
-      'summary summary'
-      'tally tally'
-      'start badge' / minmax(0, 1fr) auto;
+      'title'
+      'summary'
+      'tally'
+      'start'
+      'badge' / minmax(0, 1fr);
     gap: 1.5rem 1rem;
-    align-items: end;
+    justify-items: center;
     padding-top: clamp(2.5rem, 1.5rem + 5vw, 5.5rem);
+    text-align: center;
 
     @media (width >= 44rem) {
       grid-template:
@@ -321,6 +323,8 @@ const home = {
         'start badge' / minmax(0, 1fr) auto;
       column-gap: 3rem;
       align-items: start;
+      justify-items: stretch;
+      text-align: start;
     }
   }
 
@@ -413,6 +417,18 @@ const home = {
     animation-delay: -800ms;
   }
 
+  /* On a phone the headline is centred, so the sparks are placed from its
+     middle: just past the end of the first line. */
+  @media (width < 44rem) {
+    .hero-title :global(.hero-spark-a) {
+      left: calc(50% + 6.5em);
+    }
+
+    .hero-title :global(.hero-spark-b) {
+      left: calc(50% + 13.6em);
+    }
+  }
+
   @keyframes twinkle {
     0% {
       transform: none;
@@ -445,6 +461,7 @@ const home = {
     grid-area: tally;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.25rem 0.625rem;
     font-size: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
   }
@@ -477,6 +494,58 @@ const home = {
     @media (width >= 44rem) {
       align-self: center;
     }
+
+    /* On a phone the postmark is where the route starts: it sits half over
+       the top of the route, so the waiting face is in the middle of the
+       turning words, and the route comes out from under it. */
+    @media (width < 44rem) {
+      --badge: 10rem;
+
+      z-index: 3;
+      margin-block: 0.75rem calc(var(--badge) / -2);
+    }
+  }
+
+  /* A disc of the page colour behind the postmark hides the first dashes of
+     the route, which starts at its middle. */
+  @media (width < 44rem) {
+    .hero-badge::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 50%;
+      background: var(--color-ink);
+      content: '';
+    }
+
+    /* The compass keeps out of the way while the face is waiting there, and
+       takes its place once it is well on its way. */
+    :is(.hero-badge-dial, .hero-badge-needle) {
+      opacity: 0;
+      transition: opacity 240ms ease;
+    }
+
+    .home:has(:global(.trail[data-start][data-away]))
+      :is(.hero-badge-dial, .hero-badge-needle) {
+      opacity: 1;
+    }
+
+    @media (scripting: none) {
+      :is(.hero-badge-dial, .hero-badge-needle) {
+        opacity: 1;
+      }
+    }
+
+    /* The first stretch starts under the postmark, so it is longer, and the
+       face rides above the postmark's disc. */
+    .journey :global(.trail[data-start]) {
+      height: 14rem;
+      margin-top: 0;
+    }
+
+    .journey :global(.trail[data-start] .trail-marker) {
+      z-index: 4;
+    }
   }
 
   .hero-badge-svg {
@@ -493,8 +562,9 @@ const home = {
     font-weight: 900;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    transform-box: view-box;
-    transform-origin: 50% 50%;
+    /* The middle of the badge, in the drawing's own units: Safari on iPhone
+       puts a percentage origin in the wrong place for text on a path. */
+    transform-origin: 100px 100px;
     animation: turn 40s linear infinite;
   }
 
@@ -506,8 +576,7 @@ const home = {
 
   .hero-badge-needle {
     fill: var(--color-pop);
-    transform-box: view-box;
-    transform-origin: 50% 50%;
+    transform-origin: 100px 100px;
     animation: swing 2400ms steps(1, end) infinite;
   }
 
@@ -581,6 +650,12 @@ const home = {
     @media (width >= 44rem) {
       --route-start: 0.026;
     }
+
+    /* On a phone these words sit above the postmark, where the face waits. */
+    @media (width < 44rem) {
+      justify-self: center;
+      margin: 0.75rem 0 0;
+    }
     font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
     text-decoration: none;
     transition: transform 320ms var(--ease-spring);
@@ -607,6 +682,15 @@ const home = {
       visibility 0s 200ms;
   }
 
+  /* On a phone the words sit above the route, not beside the face, so they
+     stay put when it sets off and leave no hole behind. */
+  @media (width < 44rem) {
+    .home:has(:global(.trail[data-set-off])) .hero-start {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+
   /* The journey: each stop is a photo and its story, joined by the route. */
   .journey {
     scroll-margin-top: 1rem;
@@ -614,7 +698,7 @@ const home = {
 
   .stop-link {
     display: grid;
-    gap: 1.5rem 5%;
+    gap: 2.25rem 5%;
     align-items: center;
     text-decoration: none;
 
@@ -699,6 +783,13 @@ const home = {
     display: grid;
     gap: 0.875rem;
     justify-items: start;
+
+    /* Stacked on a phone, the words are centred under their photo, in line
+       with the route. */
+    @media (width < 44rem) {
+      justify-items: center;
+      text-align: center;
+    }
   }
 
   .stop-title {

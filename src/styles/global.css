@@ -49,7 +49,7 @@
       system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
       sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
 
-    --gutter: clamp(1rem, 4vw, 3rem);
+    --gutter: clamp(1.25rem, 4vw, 3rem);
     --site-width: 80rem;
     --radius: clamp(0.875rem, 0.6rem + 1vw, 1.5rem);
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

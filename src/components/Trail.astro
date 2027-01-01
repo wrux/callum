@@ -159,6 +159,8 @@ const routes = [
       const walking = walk < 1 && (walk > 0 || isStart);
       trail.toggleAttribute('data-walking', walking);
       trail.toggleAttribute('data-set-off', walk > 0.02);
+      // Well on its way: far enough to be clear of where it started.
+      trail.toggleAttribute('data-away', walk > 0.45);
 
       if (!walking) continue;
 
@@ -219,6 +221,16 @@ const routes = [
     position: relative;
     height: clamp(6.5rem, 4rem + 11vw, 13rem);
     color: var(--color-rule);
+  }
+
+  /* On a phone every stop is stacked, so the route is the only gap between
+     one story's words and the next photo: it gets more room, and stands
+     clear of the words above it. */
+  @media (width < 44rem) {
+    .trail {
+      height: 11rem;
+      margin-top: 1.5rem;
+    }
   }
 
   .trail-svg {
