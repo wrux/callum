@@ -17,8 +17,10 @@ Run from the repo root:
     .venv-font/bin/pip install fonttools brotli shapely numpy
     .venv-font/bin/python scripts/font/build_font.py
 
-Output: public/fonts/bonnyman-display.woff2 (for the web) and
-        public/fonts/bonnyman-display.ttf (for installing on a computer)
+Output: public/fonts/bonnyman-display.woff2 (the download for the web),
+        public/fonts/bonnyman-display.ttf (for installing on a computer) and
+        src/assets/fonts/bonnyman-display-site*.woff2, the lighter cuts this
+        site itself loads (see `build_site_fonts`).
 """
 
 import math
@@ -35,7 +37,10 @@ from fontTools.pens.basePen import BasePen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.svgLib.path import parse_path
+from fontTools.subset import Options, Subsetter
+from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables.TupleVariation import TupleVariation
+from fontTools.varLib import instancer
 from shapely import affinity
 from shapely.geometry import LineString, MultiPoint, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
@@ -45,6 +50,10 @@ ROOT = Path(__file__).resolve().parents[2]
 WORDMARK = ROOT / 'public' / 'wordmark-symbol.svg'
 OUTPUT = ROOT / 'public' / 'fonts' / 'bonnyman-display.woff2'
 OUTPUT_TTF = OUTPUT.with_suffix('.ttf')
+# The site's own copies go through the site build, which adds a fingerprint to
+# their names so browsers can keep them for a year.
+SITE_OUTPUT = ROOT / 'src' / 'assets' / 'fonts' / 'bonnyman-display-site.woff2'
+SITE_OUTPUT_EXTRA = SITE_OUTPUT.with_name('bonnyman-display-site-extra.woff2')
 
 # The full terms live in public/fonts/bonnyman-display-licence.txt.
 LICENCE_SUMMARY = (
@@ -58,6 +67,20 @@ CAP = 700
 STROKE = 200  # stem weight of the drawn glyphs, matched to the wordmark's L
 BEARING = 34  # space either side of every glyph
 LIGHTEN = 34  # how far the outline moves inward at the lightest weight
+SIMPLIFY = 0.9  # outline points closer than this to a straight run are dropped
+# The site's copies drop more points. At 2 units (a fifth of a percent of the
+# letter's height) the edge looks the same at heading sizes, for a quarter
+# fewer bytes.
+SITE_SIMPLIFY = 2.0
+# What the site's main file covers: everything on an English keyboard plus the
+# signs the site uses. Accented letters go in a second file that a browser
+# only fetches for a page that has one.
+SITE_CORE = (
+    list(range(0x20, 0x7F))
+    + [0xA0, 0xA3, 0xA9, 0xB0, 0xB7, 0xD7]
+    + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x20AC]
+    + [0x2190, 0x2191, 0x2192, 0x2193, 0x2197]
+)
 # gvar phantom points (left, right, top, bottom): pull the advance in so
 # lighter weights don't space out.
 WEIGHT_PHANTOM = [(0, 0), (round(-LIGHTEN * 1.2), 0), (0, 0), (0, 0)]
@@ -453,7 +476,7 @@ def fit(shape, y0=None, height=None):
 # ---------------------------------------------------------------------------
 
 
-def outline(shape):
+def outline(shape, tolerance=SIMPLIFY):
     """Contours as rounded point lists, material always on the left, plus how
     far each contour may move inward at the lightest weight. Thin parts such as
     accents move less so they never collapse."""
@@ -461,7 +484,7 @@ def outline(shape):
     lightening = []
     parts = shape.geoms if isinstance(shape, MultiPolygon) else [shape]
     for part in parts:
-        part = orient(part.simplify(0.9), 1.0)
+        part = orient(part.simplify(tolerance), 1.0)
         thickness = 2 * part.area / part.length
         amount = min(LIGHTEN, thickness * 0.3)
         for coords in [part.exterior.coords, *[hole.coords for hole in part.interiors]]:
@@ -536,7 +559,8 @@ def wobble_deltas(contours, seed):
     return deltas
 
 
-def build():
+def build(tolerance=SIMPLIFY):
+    """Assemble the whole font and return it with its glyph count."""
     svg = WORDMARK.read_text()
     paths = re.findall(r'<path\s+d="([^"]+)"', svg)
 
@@ -640,7 +664,7 @@ def build():
     builder.setupGlyphOrder(order)
     builder.setupCharacterMap(cmap)
 
-    outlines = {name: outline(shape) for name, shape in glyphs.items()}
+    outlines = {name: outline(shape, tolerance) for name, shape in glyphs.items()}
     contours = {name: found[0] for name, found in outlines.items()}
     lightening = {name: found[1] for name, found in outlines.items()}
     drawn = {
@@ -759,13 +783,57 @@ def build():
     )
     addOpenTypeFeaturesFromString(builder.font, features)
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    builder.font.save(OUTPUT_TTF)
-    builder.font.flavor = 'woff2'
-    builder.font.save(OUTPUT)
     return builder.font, len(order)
 
 
+def unicode_range(codepoints):
+    """Codepoints as a CSS unicode-range value."""
+    runs = []
+    for codepoint in sorted(codepoints):
+        if runs and codepoint == runs[-1][1] + 1:
+            runs[-1][1] = codepoint
+        else:
+            runs.append([codepoint, codepoint])
+    return ', '.join(
+        f'U+{a:X}' if a == b else f'U+{a:X}-{b:X}' for a, b in runs
+    )
+
+
+def build_site_fonts():
+    """The cuts the site loads: weight fixed at 900 (the only one its headings
+    use), wobble kept, fewer outline points, and split in two by character."""
+    font, _ = build(SITE_SIMPLIFY)
+    scratch = SITE_OUTPUT.with_suffix('.ttf')
+    SITE_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    font.save(scratch)
+    covered = set(TTFont(scratch).getBestCmap())
+    core = covered & set(SITE_CORE)
+    written = []
+    for path, codepoints in ((SITE_OUTPUT, core), (SITE_OUTPUT_EXTRA, covered - core)):
+        part = TTFont(scratch)
+        options = Options()
+        options.layout_features = ['*']
+        options.notdef_outline = True
+        options.glyph_names = False
+        options.name_IDs = [1, 2, 3, 4, 6]
+        subsetter = Subsetter(options)
+        subsetter.populate(unicodes=codepoints)
+        subsetter.subset(part)
+        part = instancer.instantiateVariableFont(part, {'wght': 900})
+        part.flavor = 'woff2'
+        part.save(path)
+        written.append((path, unicode_range(codepoints)))
+    scratch.unlink()
+    return written
+
+
 if __name__ == '__main__':
-    _, count = build()
+    font, count = build()
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    font.save(OUTPUT_TTF)
+    font.flavor = 'woff2'
+    font.save(OUTPUT)
     print(f'Wrote {OUTPUT.relative_to(ROOT)} ({count} glyphs, {OUTPUT.stat().st_size / 1024:.1f} KB)')
+    for path, covers in build_site_fonts():
+        print(f'Wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KB)')
+        print(f'  unicode-range: {covers};')

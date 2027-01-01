@@ -3,6 +3,7 @@ import { SEO } from 'astro-seo';
 import Doodle from '~/components/Doodle.astro';
 import Logo from '~/components/Logo.astro';
 import { SITE_TAGLINE } from '~/consts';
+import displayFont from '~/assets/fonts/bonnyman-display-site.woff2?url';
 
 import '../styles/global.css';
 
@@ -62,7 +63,7 @@ const fontRun = [
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link
       rel="preload"
-      href="/fonts/bonnyman-display.woff2"
+      href={displayFont}
       as="font"
       type="font/woff2"
       crossorigin

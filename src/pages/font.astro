@@ -265,8 +265,19 @@ h1 {
     background: var(--color-raise);
   }
 
+  /* The tester needs the weight slider, so it loads the full font: the same
+     file the download button gives you. */
+  @font-face {
+    font-family: 'Bonnyman Display Full';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500 900;
+    src: url('/fonts/bonnyman-display.woff2') format('woff2');
+  }
+
   .font-tester-text {
     display: block;
+    font-family: 'Bonnyman Display Full', var(--font-display);
     width: 100%;
     min-height: 1.2em;
     padding: 0;

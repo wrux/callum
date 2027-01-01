@@ -1,13 +1,33 @@
 @layer tokens, base, components, utilities;
 
 /* Built from the hand-drawn wordmark: see scripts/font/build_font.py.
-   Caps only. Axes: wght 500-900 and WOBL (wobble) 0-100. */
+   Caps only. These are the site's own lighter cuts: weight fixed at 900, the
+   wobble axis (WOBL, 0-100) kept. The first file covers plain English and the
+   site's signs; the second holds the accented letters and is only fetched by a
+   page that uses one. The full font, with its weight axis, is the download on
+   /font. */
 @font-face {
   font-family: 'Bonnyman Display';
   font-style: normal;
   font-display: swap;
-  font-weight: 500 900;
-  src: url('/fonts/bonnyman-display.woff2') format('woff2-variations');
+  font-weight: 900;
+  src: url('../assets/fonts/bonnyman-display-site.woff2') format('woff2');
+  unicode-range:
+    U+20-5D, U+5F, U+61-7A, U+7C, U+A0, U+A3, U+A9, U+B0, U+B7, U+D7,
+    U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+20AC, U+2190-2193,
+    U+2197;
+}
+
+@font-face {
+  font-family: 'Bonnyman Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url('../assets/fonts/bonnyman-display-site-extra.woff2') format('woff2');
+  unicode-range:
+    U+C0-C5, U+C7-CF, U+D1-D6, U+D8-DD, U+E0-E5, U+E7-EF, U+F1-F6, U+F8-FD,
+    U+FF-125, U+128-131, U+134-137, U+139-13E, U+141-148, U+14C-151, U+154-165,
+    U+168-17E;
 }
 
 @layer tokens {
