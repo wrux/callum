@@ -47,11 +47,21 @@ export default defineConfig({
       persistState: { path: '.wrangler/bootstrap' },
     }),
   }),
-  // The four North Korea parts became one story on 1 January 2027.
   redirects: Object.fromEntries(
-    [1, 2, 3, 4].map((part) => [
-      `/article/north-korea-${part}`,
-      { status: 301, destination: '/article/north-korea' },
+    [
+      // The four North Korea parts became one story on 1 January 2027.
+      ...[1, 2, 3, 4].map((part) => [`north-korea-${part}`, 'north-korea']),
+      // Stories given an address that names the place, 2 January 2027.
+      ['photos-from-malta', 'malta-valletta-mdina'],
+      ['myanmar-street-photography', 'yangon-street-photography'],
+      ['visiting-a-tibetan-monastery', 'rongwo-monastery-tongren'],
+      [
+        'jiuquan-great-wall-zhangye-landform',
+        'great-wall-jiayuguan-zhangye-danxia',
+      ],
+    ].map(([from, to]) => [
+      `/article/${from}`,
+      { status: 301, destination: `/article/${to}` },
     ]),
   ),
   prefetch: {

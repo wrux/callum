@@ -5,7 +5,12 @@
  * with its countries, a photo with the story it appears in, and the photo
  * catalogue grouped by trip.
  */
-import { getEmDashCollection, getEmDashEntry, type ContentEntry } from 'emdash';
+import {
+  getContentSeo,
+  getEmDashCollection,
+  getEmDashEntry,
+  type ContentEntry,
+} from 'emdash';
 import type { Photo as PhotoData, Post, PostBodyBlock } from '../../emdash-env';
 
 /** A photo as a post or block stores it: the media library item and its size. */
@@ -19,6 +24,9 @@ export type Story = {
   slug: string;
   title: string;
   excerpt?: string;
+  /** The title and description written for search results, when the story has them. */
+  searchTitle?: string;
+  searchDescription?: string;
   image: Picture;
   countries: StoryCountry[];
   publishedAt: Date;
@@ -129,11 +137,14 @@ async function loadSite(): Promise<Site> {
       if (error) throw error;
       const publishedAt = post.data.publishedAt ?? post.data.createdAt;
       const body = (post.data.body ?? []) as PostBodyBlock[];
+      const seo = entry ? getContentSeo(entry) : undefined;
       return {
         id: post.data.id,
         slug: post.id,
         title: post.data.title,
         excerpt: post.data.excerpt,
+        searchTitle: seo?.title || undefined,
+        searchDescription: seo?.description || undefined,
         image: post.data.main_image,
         countries: (entry?.references?.countries.entries ?? []).map(
           (country) => ({

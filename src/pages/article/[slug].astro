@@ -117,8 +117,8 @@ const showTableOfContents = tableOfContentsTree.length > 1;
 
 <BaseLayout
   meta={{
-    title: `${post.title} | callum.co.uk`,
-    description: post.excerpt,
+    title: `${post.searchTitle || post.title} | callum.co.uk`,
+    description: post.searchDescription || post.excerpt,
     image: await shareImage(Astro, post.image),
   }}
 >
