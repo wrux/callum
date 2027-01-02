@@ -378,19 +378,18 @@
     display: block;
   }
 
-  /* Under the pointer a photo in a grid grows a little inside its own frame,
-     which crops it, so nothing moves or overlaps its neighbours. It sits a
-     hair larger than its frame even at rest: a frame's size is rarely a whole
-     number of pixels, and a photo exactly that size can land a pixel short
-     while it is being scaled, letting the frame's colour show down an edge. */
-  .photo-grid-item img,
-  .photo-link img {
+  /* Under the pointer a photo on a trip's page grows a little inside its own
+     frame, which crops it, so nothing moves or overlaps its neighbours.
+     Photos in a story stay still. It sits a hair larger than its frame even
+     at rest: a frame's size is rarely a whole number of pixels, and a photo
+     exactly that size can land a pixel short while it is being scaled,
+     letting the frame's colour show down an edge. */
+  .trip-item img {
     transform: scale(1.012);
     transition: transform 600ms var(--ease-out);
   }
 
-  .photo-grid-item:is(:hover, :focus-visible, :focus-within) img,
-  .photo-link:is(:hover, :focus-visible) img {
+  .trip-item:is(:hover, :focus-visible, :focus-within) img {
     transform: scale(1.06);
   }
 }
