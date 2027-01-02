@@ -561,9 +561,10 @@ const fontRun = [
     opacity: 0;
   }
 
-  /* On a phone the header is small from the start and stays as it is when
-     you scroll: the face, the name without its tagline, and the two boards
-     without their post, all centred on one row. */
+  /* On a phone the header is small from the start: the face, the name
+     without its tagline, and the two boards without their post, all centred
+     on one row. Scrolled, the name goes as it does on wide screens, so it
+     never sits on top of the words of the page. */
   @media (width < 40rem) {
     .site-header {
       align-items: center;
@@ -614,11 +615,20 @@ const fontRun = [
       --lift: 0;
     }
 
-    .site-header[data-compact] .site-home-words {
-      opacity: 1;
-      pointer-events: auto;
-      transform: none;
-      visibility: visible;
+    /* The boards are slim, so each takes presses a little beyond its edges:
+       outwards, and half the gap towards the other board. */
+    .site-sign-board::after {
+      position: absolute;
+      inset: -0.15rem -0.5rem;
+      content: '';
+    }
+
+    .site-sign-left::after {
+      top: -0.9rem;
+    }
+
+    .site-sign-right::after {
+      bottom: -0.9rem;
     }
   }
 
@@ -759,6 +769,12 @@ const fontRun = [
 
   .footer-small {
     margin-top: 1.5rem;
+  }
+
+  /* Room round the link so it is easy to press. */
+  .footer-small .link {
+    display: inline-block;
+    padding-block: 0.75rem;
   }
 
   .footer-face {

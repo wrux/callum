@@ -182,12 +182,6 @@ const routes = [
       const lean = heading * 10 + sway * 5;
       const bob = -Math.abs(Math.cos(walked / 14)) * 3;
 
-      // It grows as it leaves a photo and shrinks as it nears the next pin,
-      // which it slips behind, so it never blinks in or out in the open.
-      const leaving = isStart ? 1 : walk / 0.12;
-      const arriving = (1 - walk) / 0.15;
-      const size = 0.4 + 0.6 * Math.min(1, leaving, arriving);
-
       trail.style.setProperty('--x', `${x.toFixed(1)}px`);
       trail.style.setProperty(
         '--y',
@@ -197,7 +191,6 @@ const routes = [
         '--lean',
         `${(walk > 0 ? lean : 0).toFixed(1)}deg`,
       );
-      trail.style.setProperty('--size', size.toFixed(3));
     }
 
     if (moving) queue();
@@ -285,8 +278,7 @@ const routes = [
     left: var(--x, 0);
     font-size: clamp(3.5rem, 3rem + 1.75vw, 4.75rem);
     pointer-events: none;
-    transform: translate(-50%, -50%) rotate(var(--lean, 0deg))
-      scale(var(--size, 1));
+    transform: translate(-50%, -50%) rotate(var(--lean, 0deg));
     visibility: hidden;
   }
 

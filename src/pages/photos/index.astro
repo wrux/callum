@@ -32,31 +32,83 @@ const countries = [
 
     {
       countries.length > 1 && (
-        <div
-          class="photos-filter"
-          role="group"
-          aria-label="Filter trips by country"
-          data-photos-filter
-          hidden
-        >
+        <div class="photos-filter-bar" data-photos-filter-bar hidden>
+          {/* Phones: one button, which opens the countries in a sheet. */}
           <button
-            class="photos-chip"
+            class="photos-filter-open"
             type="button"
-            aria-pressed="true"
-            data-country=""
+            aria-haspopup="dialog"
+            aria-controls="photos-sheet"
+            data-photos-sheet-open
           >
-            Everywhere
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                d="M4 7h16M7 12h10M10 17h4"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="2.2"
+              />
+            </svg>
+            <span class="u-visually-hidden">Filter trips by country: </span>
+            <span data-photos-filter-current>Everywhere</span>
           </button>
-          {countries.map((country) => (
+
+          <div
+            class="photos-filter"
+            role="group"
+            aria-label="Filter trips by country"
+            data-photos-filter
+          >
             <button
               class="photos-chip"
               type="button"
-              aria-pressed="false"
-              data-country={country}
+              aria-pressed="true"
+              data-country=""
             >
-              {country}
+              Everywhere
             </button>
-          ))}
+            {countries.map((country) => (
+              <button
+                class="photos-chip"
+                type="button"
+                aria-pressed="false"
+                data-country={country}
+              >
+                {country}
+              </button>
+            ))}
+          </div>
+
+          <dialog
+            class="photos-sheet"
+            id="photos-sheet"
+            aria-labelledby="photos-sheet-title"
+            data-photos-sheet
+          >
+            <header class="photos-sheet-header">
+              <h2 class="photos-sheet-title t-display" id="photos-sheet-title">
+                Where to?
+              </h2>
+              <button
+                class="photos-sheet-close"
+                type="button"
+                aria-label="Close"
+                data-photos-sheet-close
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path
+                    d="M6 6l12 12M18 6L6 18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-width="2.4"
+                  />
+                </svg>
+              </button>
+            </header>
+            <div class="photos-sheet-body" data-photos-sheet-body />
+          </dialog>
         </div>
       )
     }
@@ -95,15 +147,60 @@ const countries = [
 
 <script is:inline>
   (() => {
+    const bar = document.querySelector('[data-photos-filter-bar]');
     const filter = document.querySelector('[data-photos-filter]');
     const trips = document.querySelector('[data-photos-trips]');
 
-    if (!filter || !trips) {
+    if (!bar || !filter || !trips) {
       return;
     }
 
+    const sheet = bar.querySelector('[data-photos-sheet]');
+    const sheetBody = bar.querySelector('[data-photos-sheet-body]');
+    const opener = bar.querySelector('[data-photos-sheet-open]');
+    const current = bar.querySelector('[data-photos-filter-current]');
+    // Must stay in step with the width in this page's styles.
+    const phone = window.matchMedia('(width < 40rem)');
+
     // The filter only works with scripting, so it stays hidden until here.
-    filter.hidden = false;
+    bar.hidden = false;
+
+    // One set of country buttons: in the sheet on a phone, on the page
+    // everywhere else.
+    function place() {
+      if (phone.matches) {
+        sheetBody.append(filter);
+      } else {
+        if (sheet.open) sheet.close();
+        bar.append(filter);
+      }
+    }
+
+    phone.addEventListener('change', place);
+    place();
+
+    // The page behind the sheet stays put while it is open.
+    opener.addEventListener('click', () => {
+      sheet.showModal();
+      document.documentElement.style.overflow = 'hidden';
+    });
+
+    sheet.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+    });
+
+    sheet.addEventListener('click', (event) => {
+      if (event.target.closest('[data-photos-sheet-close]')) {
+        sheet.close();
+        return;
+      }
+
+      // A press on the dimmed page closes the sheet: that lands on the
+      // dialog itself, outside its box.
+      if (event.target !== sheet) return;
+      const box = sheet.getBoundingClientRect();
+      if (event.clientY < box.top || event.clientY > box.bottom) sheet.close();
+    });
 
     filter.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-country]');
@@ -123,6 +220,10 @@ const countries = [
           Boolean(country) &&
           !trip.dataset.countries.split('|').includes(country);
       });
+
+      current.textContent = country || 'Everywhere';
+      opener.toggleAttribute('data-filtered', Boolean(country));
+      if (sheet.open) sheet.close();
     });
   })();
 </script>
@@ -184,8 +285,126 @@ const countries = [
     gap: 0.5rem;
   }
 
-  .photos-filter[hidden] {
+  .photos-filter-bar[hidden] {
     display: none;
+  }
+
+  /* Phones: the countries wait in a sheet behind this one button, which
+     says which country is showing. */
+  .photos-filter-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 1rem 1.125rem;
+    border: 1.5px solid var(--color-rule);
+    border-radius: 999px;
+    color: var(--color-body);
+    cursor: pointer;
+    font-size: 1rem;
+
+    @media (width >= 40rem) {
+      display: none;
+    }
+  }
+
+  .photos-filter-open[data-filtered] {
+    border-color: var(--color-pop);
+    background: var(--color-pop);
+    color: var(--color-ink);
+  }
+
+  /* The sheet rises from the bottom edge, within reach of a thumb. It stays
+     drawn while it slides away, then goes. */
+  .photos-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1.5px solid var(--color-rule);
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: var(--color-raise);
+    color: var(--color-body);
+    translate: 0 100%;
+    transition:
+      translate 320ms var(--ease-out),
+      overlay 320ms allow-discrete,
+      display 320ms allow-discrete;
+  }
+
+  .photos-sheet[open] {
+    display: flex;
+    flex-direction: column;
+    translate: 0 0;
+
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+
+  .photos-sheet::backdrop {
+    background: rgb(0 0 0 / 0%);
+    transition:
+      background-color 320ms ease,
+      overlay 320ms allow-discrete,
+      display 320ms allow-discrete;
+  }
+
+  .photos-sheet[open]::backdrop {
+    background: rgb(0 0 0 / 65%);
+
+    @starting-style {
+      background: rgb(0 0 0 / 0%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photos-sheet,
+    .photos-sheet::backdrop {
+      transition: none;
+    }
+  }
+
+  .photos-sheet-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1rem 0.75rem 1.25rem;
+  }
+
+  .photos-sheet-title {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .photos-sheet-close {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    color: var(--color-body);
+    cursor: pointer;
+    place-items: center;
+  }
+
+  .photos-sheet-close:is(:hover, :focus-visible) {
+    color: var(--color-pop);
+  }
+
+  /* The header stays put and the countries scroll under it. */
+  .photos-sheet-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 0.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .photos-chip {
